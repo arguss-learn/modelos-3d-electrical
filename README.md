@@ -11,6 +11,8 @@ Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hec
 | --- | --- | --- | --- |
 | 01 | Motor de inducción trifásico 220 V, 2 polos, 50/60 Hz | `models/motor-trifasico/` | Campo giratorio, rotor de jaula con 3% de deslizamiento |
 | 02 | Motor BLDC de bicicleta eléctrica 48 V, 500 W | `models/motor-bldc-bicicleta/` | Conmutación de 6 pasos, sensores Hall, campana con imanes, controlador y llanta en fantasma |
+| 03 | Motor monofásico 120 V, 50 Hz, 2 polos, con condensador permanente | `models/motor-monofasico/` | Bobina principal y auxiliar desfasadas 90°, campo giratorio elíptico, rotor de jaula con deslizamiento según la tensión |
+| 04 | Motor monofásico 120 V, 50 Hz, 2 polos, con condensador de arranque e interruptor centrífugo | `models/motor-monofasico-arranque/` | Modos Arranque (parado, condensador conectado) y Marcha (interruptor abierto), campo pulsante descompuesto en directo e inverso, contrapesos |
 
 ## Estructura
 
