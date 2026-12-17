@@ -1,0 +1,51 @@
+# Modelos 3D de máquinas
+
+Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hechos con
+[Inkworks](https://github.com/Moh4696/inkworks-skill) y three.js. Sitio estático, sin build.
+
+**Sitio publicado:** https://arguss-learn.github.io/modelos-3d-electrical/
+
+## Estructura
+
+```
+.
+├── index.html                  catálogo de modelos
+├── back.js                     enlace "Todos los modelos" dentro de cada modelo
+├── .nojekyll                   GitHub Pages sirve los archivos tal cual
+└── models/
+    └── motor-trifasico/        modelo autocontenido (html, css, js, three.js)
+        └── js/mechanisms/motor.js
+```
+
+Cada carpeta en `models/` es un proyecto Inkworks completo. Incluye su propia copia de
+three.js y del kit, así que funciona sola y no depende de rutas compartidas.
+
+## Agregar un modelo
+
+1. Crear el proyecto con el scaffold de Inkworks:
+
+   ```bash
+   python <ruta-a-inkworks>/scripts/new_project.py models/<nombre> --name <nombre> --from starter
+   ```
+
+2. Escribir la cinemática y las piezas en `models/<nombre>/js/mechanisms/<nombre>.js`.
+
+3. Agregar `<script src="../../back.js"></script>` en `models/<nombre>/index.html`,
+   antes de `js/main.js`.
+
+4. Agregar una tarjeta al catálogo en `index.html`.
+
+5. Probar en local:
+
+   ```bash
+   python models/<nombre>/serve.py 9081
+   ```
+
+   Abrir http://localhost:9081/
+
+6. Commit y push a `main`. GitHub Pages publica el cambio.
+
+## Publicación
+
+GitHub Pages sirve la rama `main`, carpeta raíz. No hay paso de compilación.
+Las rutas son relativas y distinguen mayúsculas de minúsculas.
