@@ -5,6 +5,13 @@ Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hec
 
 **Sitio publicado:** https://arguss-learn.github.io/modelos-3d-electrical/
 
+## Modelos
+
+| # | Modelo | Carpeta | Qué muestra |
+| --- | --- | --- | --- |
+| 01 | Motor de inducción trifásico 220 V, 2 polos, 50/60 Hz | `models/motor-trifasico/` | Campo giratorio, rotor de jaula con 3% de deslizamiento |
+| 02 | Motor BLDC de bicicleta eléctrica 48 V, 500 W | `models/motor-bldc-bicicleta/` | Conmutación de 6 pasos, sensores Hall, campana con imanes, controlador y llanta en fantasma |
+
 ## Estructura
 
 ```
