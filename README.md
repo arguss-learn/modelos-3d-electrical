@@ -22,6 +22,10 @@ three.js y del kit, así que funciona sola y no depende de rutas compartidas.
 
 ## Agregar un modelo
 
+Procedimiento detallado y plantillas: [PROCEDIMIENTOS.md](PROCEDIMIENTOS.md) y carpeta `templates/`.
+
+Resumen:
+
 1. Crear el proyecto con el scaffold de Inkworks:
 
    ```bash
