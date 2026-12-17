@@ -235,8 +235,7 @@ export default {
         { label: 'Frecuencia de red', value: ({ s }) => `${Math.round(50 + 10 * s.input)} Hz` },
         { label: 'Campo giratorio', value: ({ s }) => `${Math.round(s.rate)} rpm` },
         { label: 'Rotor', value: ({ s }) => ({ text: `${Math.round(s.rate * (1 - SLIP))} rpm`, cls: 'on' }) },
-        { label: 'Deslizamiento', value: () => `${Math.round(SLIP * 100)}% · retraso ${(SLIP * 360).toFixed(1)}°` },
-        { label: 'Corriente inducida', value: ({ s }) => `${(SLIP * (50 + 10 * s.input)).toFixed(1)} Hz` },
+        { label: 'Deslizamiento', value: ({ s }) => `${Math.round(SLIP * 100)}% · inducción ${(SLIP * (50 + 10 * s.input)).toFixed(1)} Hz` },
       ],
     };
   },
