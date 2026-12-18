@@ -81,8 +81,8 @@ export default {
     inertia: 2.2,
     degPerSec: (rpm) => (rpm / 60) * 360,
   },
-  speeds: [16, 8, 4, 1],
-  speed: 16,
+  speeds: [600, 300, 120, 40],
+  speed: 300,
   gauge: {
     max: STEP_RATE_MAX, red: 500, minor: 20, major: 100, label: 'PASOS · s⁻¹', unit: 'pasos/s',
     value: (s) => stepRate(s.input),
