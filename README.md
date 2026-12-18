@@ -17,6 +17,7 @@ Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hec
 | 06 | Motor de paso bipolar de 2 fases, 1.8° por paso | `models/motor-paso/` | Estator de 8 polos, rotor dentado de 50 dientes con imán, bobinas A y B, secuencia A+ B+ A− B− y frecuencia de pasos |
 | 07 | Motor lineal síncrono trifásico 220 V, 50 Hz | `models/motor-lineal/` | Riel de imanes N/S alternados con paso polar de 30 mm, carro con bobinas A, B y C, campo viajero, frecuencia 10–60 Hz y retorno con secuencia invertida |
 | 08 | Generador de CC de 4 polos, excitación independiente, 220 V, 1500 rpm, 10 A | `models/generador-cc/` | Estator de 4 polos N/S con bobinas de campo, inducido de tambor, conmutador de 12 delgas, escobillas + y −, polea con correa y motor primo, carga resistiva variable y gráfica V–I |
+| 09 | Electroválvula 2/2 NC de acción directa, 24 V DC, agua hasta 8 bar | `models/electrovalvula/` | Cuerpo de latón en corte, bobina, núcleo fijo, vástago con junta, resorte de retorno, asiento de 4 mm, manómetro de entrada, chorro de agua y gráfica Q–P |
 
 ## Estructura
 
