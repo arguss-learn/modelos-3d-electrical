@@ -16,6 +16,7 @@ Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hec
 | 05 | Relé SPST de 14 V DC | `models/rele-14v-dc/` | Bobina, núcleo, armadura, resorte, contacto 30–87, diodo de protección y lámpara de carga |
 | 06 | Motor de paso bipolar de 2 fases, 1.8° por paso | `models/motor-paso/` | Estator de 8 polos, rotor dentado de 50 dientes con imán, bobinas A y B, secuencia A+ B+ A− B− y frecuencia de pasos |
 | 07 | Motor lineal síncrono trifásico 220 V, 50 Hz | `models/motor-lineal/` | Riel de imanes N/S alternados con paso polar de 30 mm, carro con bobinas A, B y C, campo viajero, frecuencia 10–60 Hz y retorno con secuencia invertida |
+| 08 | Generador de CC de 4 polos, excitación independiente, 220 V, 1500 rpm, 10 A | `models/generador-cc/` | Estator de 4 polos N/S con bobinas de campo, inducido de tambor, conmutador de 12 delgas, escobillas + y −, polea con correa y motor primo, carga resistiva variable y gráfica V–I |
 
 ## Estructura
 
