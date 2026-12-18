@@ -18,6 +18,7 @@ Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hec
 | 07 | Motor lineal síncrono trifásico 220 V, 50 Hz | `models/motor-lineal/` | Riel de imanes N/S alternados con paso polar de 30 mm, carro con bobinas A, B y C, campo viajero, frecuencia 10–60 Hz y retorno con secuencia invertida |
 | 08 | Generador de CC de 4 polos, excitación independiente, 220 V, 1500 rpm, 10 A | `models/generador-cc/` | Estator de 4 polos N/S con bobinas de campo, inducido de tambor, conmutador de 12 delgas, escobillas + y −, polea con correa y motor primo, carga resistiva variable y gráfica V–I |
 | 09 | Electroválvula 2/2 NC de acción directa, 24 V DC, agua hasta 8 bar | `models/electrovalvula/` | Cuerpo de latón en corte, bobina, núcleo fijo, vástago con junta, resorte de retorno, asiento de 4 mm, manómetro de entrada, chorro de agua y gráfica Q–P |
+| 10 | Electroimán / solenoide de herradura 24 V DC, armadura guiada, carga hasta 5 kg | `models/electroiman/` | Núcleo laminado en U, dos bobinas de excitación, armadura móvil, entrehierro, gancho con pesas, fuente 0–24 V DC, líneas de campo y gráfica fuerza–entrehierro |
 
 ## Estructura
 
