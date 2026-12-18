@@ -1,20 +1,17 @@
 /* =========================================================================
    Mechanism: single-phase, 2-pole, 120 V, 50 Hz induction motor with a
-   capacitor-start winding and a centrifugal switch.
+   capacitor-start winding and a centrifugal switch, shown in steady state:
+   switch open, only the main winding conducts; the stator field pulsates
+   and is shown as two counter-rotating components.
    Driver variable theta = electrical degrees of the supply.
-   Two honest operating conditions, selected by the reader:
-     start  - rotor stopped, switch closed, main + auxiliary windings conduct;
-     run    - switch open, only the main winding conducts; the stator field
-              pulsates and is shown as two counter-rotating components.
    No acceleration is animated: at 50 Hz it lasts less than a second.
    Everything else is closed-form from theta. No wall-clock time in pose().
    ========================================================================= */
 import { HUES, D2R } from '../kit.js';
 
 // ---------- machine constants ----------
-const SLIP_BASE = 0.03;                  // 3% slip at 120 V in run mode
+const SLIP_BASE = 0.03;                  // 3% slip at 120 V
 const V_BASE = 120;
-const AUX_GAIN = 0.82;                   // auxiliary winding MMF relative to main
 const R_STATOR = 2.0, ST_TUBE = 0.26;
 const R_CORE = 1.24, ROTOR_LEN = 0.86;
 const R_BAR = 1.28, BAR_R = 0.055, BARS = 12;
@@ -22,31 +19,9 @@ const COIL_TUBE = 0.16, AUX_TUBE = 0.14, COIL_ARC = 104 * D2R;
 const MAIN_ANG = 0, AUX_ANG = 90;        // mechanical = electrical (2 poles)
 const BETA = Array.from({ length: BARS }, (_, k) => (k / BARS) * Math.PI * 2);
 const K_FIELD = 1.7;                     // scene units per unit of field strength
-const INK = 0x161b26;
 
 const voltageOf = (x) => 110 + 20 * x;
 const slipOf = (x) => SLIP_BASE * (V_BASE / voltageOf(x)) ** 2;
-const startFieldMag = (phi) => Math.hypot(Math.cos(phi * D2R), AUX_GAIN * Math.sin(phi * D2R));
-const startFieldAng = (phi) => Math.atan2(AUX_GAIN * Math.sin(phi * D2R), Math.cos(phi * D2R));
-
-// Switch modes; keep the action buttons in step on every layout copy.
-function setMode(s, mode) {
-  s.mech.mode = mode;
-  document.querySelectorAll('.act').forEach((b) => {
-    const on = (b.textContent.trim() === 'Arranque') === (mode === 'start');
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', String(on));
-  });
-}
-
-// Torque-speed curves for the Arranque chart, relative to rated torque (1.0).
-// Fan load: torque proportional to speed squared, 1.0 at the 2910 rpm rated point.
-const INK_HEX = '#161b26';
-const N_RATED = 2910;
-const T_LOAD = (n) => (n / N_RATED) ** 2;
-const T_CAP = [[0, 1.8], [400, 2.02], [800, 2.2], [1200, 2.3], [1600, 2.24], [2000, 2.06], [2250, 1.8]];
-const T_MAIN = [[2250, 1.3], [2500, 1.45], [2700, 1.42], [2850, 1.15], [2910, 1.0], [2970, 0.5], [3000, 0]];
-const LOAD_PTS = [0, 300, 600, 900, 1200, 1500, 1800, 2100, 2400, 2700, 2910, 3000].map((n) => [n, T_LOAD(n)]);
 
 export default {
   id: 'motor-monofasico-arranque',
@@ -55,7 +30,7 @@ export default {
     fig: 'Fig. 06',
     caption: 'Motor monofásico · 120 V · 50 Hz · 2 polos · arranque por condensador',
     title: 'Cómo un <em>condensador de arranque</em> vence la parada',
-    lede: 'En marcha solo queda una bobina y su campo pulsa. Para arrancar, una bobina auxiliar y un condensador crean un campo que gira. Cuando el rotor alcanza el 75 % de la velocidad, los contrapesos abren el interruptor y la auxiliar se desconecta.',
+    lede: 'El modelo muestra la marcha estable: solo conduce la bobina principal y su campo pulsa. Para arrancar, una bobina auxiliar y un condensador crean un campo giratorio. Cuando el rotor alcanza el 75 % de la velocidad, los contrapesos abren el interruptor y la auxiliar se desconecta.',
     titleBlock: { title: 'Motor monofásico cap-start', dwg: 'MONO-CAP-120' },
     alt: 'Modelo 3D interactivo de un motor monofásico de 120 V y 50 Hz con condensador de arranque, interruptor centrífugo, contrapesos, bobina principal y rotor de jaula',
     layout: 'sheet',
@@ -66,32 +41,32 @@ export default {
     {
       name: 'Pico de la principal', nick: 'pico P', list: 'P', short: 'P PICO', key: 'Principal',
       color: HUES.red,
-      text: 'La corriente de la bobina principal llega a su máximo positivo y su campo apunta al eje de la bobina, a 0°. En arranque, la auxiliar empieza a subir y el condensador ya está en el circuito.',
+      text: 'La corriente de la bobina principal llega a su máximo positivo y su campo pulsante apunta al eje de la bobina, a 0°. La auxiliar está desconectada: el interruptor centrífugo ya abrió y el condensador quedó fuera del circuito.',
     },
     {
-      name: 'Pico de la auxiliar', nick: 'pico aux', list: 'Aux', short: 'AUX PICO', key: 'Auxiliar',
+      name: 'Campo nulo', nick: 'cero', list: '90°', short: 'CERO', key: 'Cero',
       color: HUES.blue,
-      text: 'A 90° eléctricos la auxiliar está en su máximo. El condensador adelanta su corriente 90° respecto a la principal. Con las dos bobinas a 90°, el campo resultante gira y el motor puede arrancar desde parado.',
+      text: 'A 90° eléctricos la corriente de la principal cruza por cero y su campo pulsante se anula. En el arranque, la auxiliar y el condensador desfasaban la corriente para crear un campo giratorio.',
     },
     {
-      name: 'Cruce al polo opuesto', nick: 'cruce', list: 'P→Aux', short: 'CRUCE', key: 'Relevo',
+      name: 'Cruce al polo opuesto', nick: 'cruce', list: 'P→N', short: 'CRUCE', key: 'Relevo',
       color: HUES.ochre,
-      text: 'Entre 120° y 180° la principal ya es negativa y crece hacia su pico mientras la auxiliar baja. En marcha, el campo pulsante se anula cuando la corriente de la principal cruza por cero: a 90° y a 270°. El rotor sigue girando por inercia y por el campo directo.',
+      text: 'Entre 120° y 180° la principal ya es negativa y crece hacia su pico. El campo pulsante se anula cuando la corriente de la principal cruza por cero: a 90° y a 270°. El rotor sigue girando por inercia y por el campo directo.',
     },
     {
       name: 'Pico negativo de la principal', nick: 'pico P−', list: 'P−', short: 'P NEG', key: 'Principal −',
       color: HUES.red,
-      text: 'A 180° la principal está en su pico negativo y el campo del estator apunta al polo opuesto. En marcha el rotor va un 3 % por detrás del campo directo: ese deslizamiento induce corriente en la jaula y mantiene el par.',
+      text: 'A 180° la principal está en su pico negativo y el campo del estator apunta al polo opuesto. El rotor va un 3 % por detrás del campo directo: ese deslizamiento induce corriente en la jaula y mantiene el par.',
     },
     {
-      name: 'Pico negativo de la auxiliar', nick: 'pico aux−', list: 'Aux−', short: 'AUX NEG', key: 'Auxiliar −',
+      name: 'Segundo campo nulo', nick: 'cero −', list: '270°', short: 'CERO −', key: 'Cero −',
       color: HUES.blue,
-      text: 'A 270° la auxiliar llega a su pico negativo. En arranque, el campo giratorio tira del rotor desde parado. En marcha la auxiliar está desconectada: el interruptor centrífugo ya abrió y el condensador queda fuera del circuito.',
+      text: 'A 270° la principal vuelve a cruzar por cero y el campo pulsante se anula. La auxiliar está desconectada y el condensador queda fuera del circuito: el interruptor centrífugo abrió a unos 2250 rpm.',
     },
     {
       name: 'Vuelta completa', nick: 'vuelta', list: '360°', short: 'VUELTA', key: 'Vuelta',
       color: HUES.ochre,
-      text: 'El campo completa la vuelta. A unos 2250 rpm (75 % de la velocidad síncrona) los contrapesos vencen el resorte, abren el interruptor y dejan el motor solo con la bobina principal. Por eso el condensador solo trabaja durante el arranque.',
+      text: 'El campo completa la vuelta. A unos 2250 rpm (75 % de la velocidad síncrona) los contrapesos vencieron el resorte y abrieron el interruptor. Desde entonces el motor marcha solo con la bobina principal; el condensador solo trabajó durante el arranque.',
     },
   ],
   instances: { count: 1, label: 'Motor', short: 'Motor', offset: [0] },
@@ -109,52 +84,22 @@ export default {
   speed: 300,
   gauge: {
     max: 3600, red: 3400, minor: 100, major: 600, label: 'ROTOR · RPM', unit: 'rpm',
-    value: (s) => (s.mech.mode === 'start' ? 0 : s.rate * (1 - slipOf(s.input))),
+    value: (s) => s.rate * (1 - slipOf(s.input)),
     readout: (v) => Math.round(v),
   },
   plot: {
     label: 'Campo del estator frente al ángulo', x: (phi) => phi / 360,
-    y: (phi, s) => (s.mech.mode === 'start' ? startFieldMag(phi) : Math.abs(Math.cos(phi * D2R))),
+    y: (phi) => Math.abs(Math.cos(phi * D2R)),
     yUnit: 'campo', xTicks: ['0°', 'ángulo eléctrico', '360°'], yMin: 1.1,
-  },
-  // Shown instead of the field plot while the switch is closed (Arranque mode).
-  plot2: {
-    when: (s) => s.mech.mode === 'start',
-    label: 'Par frente a velocidad · arranque',
-    xMax: 3000, xTicks: [0, 750, 1500, 2250, 3000], xUnit: 'rpm',
-    yMax: 2.4, yTicks: [0, 0.6, 1.2, 1.8, 2.4], yUnit: 'par',
-    bands: [{ from: 0, to: 2250, color: 'rgba(47,125,225,.06)' }],
-    curves: [
-      { points: T_CAP, color: HUES.blue, width: 3.4 },
-      { points: T_MAIN, color: HUES.grey, width: 3.2, dash: [8, 6] },
-      { points: LOAD_PTS, color: INK_HEX, width: 1.8 },
-    ],
-    transition: { x: 2250, from: 1.8, to: 1.3 },
-    markers: [
-      { x: 0, y: 1.8, color: HUES.blue, textColor: HUES.blue, label: 'arranque', dx: 10, dy: 24 },
-      { x: 2250, y: 1.8, color: HUES.blue, open: true },
-      { x: 2250, y: 1.3, color: HUES.grey, label: 'abre 2250', dx: -10, dy: -12, align: 'right' },
-      { x: 2910, y: 1.0, color: INK_HEX, label: 'equilibrio 2910', dx: -112, dy: 4, align: 'right', leader: true },
-    ],
-    legend: [
-      { label: 'Condensador', color: HUES.blue },
-      { label: 'Principal', color: HUES.grey, dash: true },
-      { label: 'Ventilador', color: INK_HEX },
-    ],
-    note: 'Curva aproximada de doble campo giratorio. Ventilador: par ∝ n². Sin animación.',
   },
   chart: {
     label: 'Vuelta eléctrica completa',
-    note: 'Arrastra para recorrer una vuelta. Las marcas caen en los picos de la corriente principal (0° y 180°) y de la auxiliar (90° y 270°).',
+    note: 'Arrastra para recorrer una vuelta. Las marcas caen en los picos de la corriente principal (0° y 180°) y en sus cruces por cero (90° y 270°).',
     markers: [{ at: 0, kind: 'tick' }, { at: 90, kind: 'tick' }, { at: 180, kind: 'tick' }, { at: 270, kind: 'tick' }],
   },
   layers: [
     { key: 'field', label: 'Campos', on: true },
     { key: 'currents', label: 'Corriente en barras', on: true },
-  ],
-  actions: [
-    { label: 'Arranque', run: (s) => setMode(s, 'start') },
-    { label: 'Marcha', run: (s) => setMode(s, 'run') },
   ],
   view: {
     target: [0, 0.15, 0.1], dir: [2.6, 2.0, 10],
@@ -168,8 +113,6 @@ export default {
     const { THREE, part, ghost, toon, M, markLine, xCyl, ghostLine, scene } = kit;
     const root = new THREE.Group();
     scene.add(root);
-    state.mech.mode = 'run';
-    setMode(state, 'run');
 
     /* ---------- housing, feet, stator core ---------- */
     const housing = ghost(new THREE.CylinderGeometry(2.58, 2.58, 0.95, 56).rotateX(Math.PI / 2));
@@ -313,15 +256,11 @@ export default {
     };
     const arrowMain = unitArrow(toon(HUES.red));
     arrowMain.position.z = 0.74;
-    const arrowAux = unitArrow(toon(HUES.blue));
-    arrowAux.position.z = 0.80;
     const arrowFwd = unitArrow(toon(HUES.ochre));
     arrowFwd.position.z = 0.74;
     const arrowBack = unitArrow(toon(HUES.grey, { transparent: true, opacity: 0.55 }));
     arrowBack.position.z = 0.78;
-    const arrowRes = unitArrow(toon(INK), 0.048, 0.16);
-    arrowRes.position.z = 0.88;
-    [arrowMain, arrowAux, arrowFwd, arrowBack, arrowRes].forEach((a) => root.add(a));
+    [arrowMain, arrowFwd, arrowBack].forEach((a) => root.add(a));
 
     /* ---------- nameplate ---------- */
     const plate = part(new THREE.BoxGeometry(0.95, 0.36, 0.05), M.alloy);
@@ -335,50 +274,33 @@ export default {
     /* ---------- pose: closed-form from theta ---------- */
     function pose(theta) {
       const th = theta * D2R;
-      const running = state.mech.mode !== 'start';
-      const slip = running ? slipOf(state.input) : 1;
+      const slip = slipOf(state.input);
       const im = Math.cos(th);
-      const ia = AUX_GAIN * Math.sin(th);
 
-      // main winding always conducts; auxiliary only while the switch is closed
+      // main winding conducts; the auxiliary is open after the switch has opened
       mainMat.color.copy(white).lerp(mainBase, 0.20 + 0.80 * Math.abs(im));
-      auxMat.color.copy(white).lerp(auxBase, running ? 0.16 : 0.20 + 0.80 * Math.abs(ia));
+      auxMat.color.copy(white).lerp(auxBase, 0.16);
 
-      // start mode: the two winding fields add up to a rotating field
-      // run mode: the main winding field (red) pulsates = forward (ochre) + backward (grey)
+      // the main winding field pulsates = forward (ochre) + backward (grey)
       arrowMain.visible = showField;
-      arrowAux.visible = showField && !running;
-      arrowFwd.visible = arrowBack.visible = showField && running;
-      arrowRes.visible = showField && !running;
+      arrowFwd.visible = arrowBack.visible = showField;
+      const half = 0.5 * K_FIELD;
+      arrowMain.rotation.z = im >= 0 ? 0 : Math.PI;
+      arrowMain.scale.x = Math.max(0.001, K_FIELD * Math.abs(im));
+      arrowFwd.rotation.z = th;
+      arrowFwd.scale.x = half;
+      arrowBack.rotation.z = -th;
+      arrowBack.scale.x = half;
 
-      if (!running) {
-        arrowMain.rotation.z = im >= 0 ? 0 : Math.PI;
-        arrowMain.scale.x = Math.max(0.001, K_FIELD * Math.abs(im));
-        arrowAux.rotation.z = ia >= 0 ? Math.PI / 2 : -Math.PI / 2;
-        arrowAux.scale.x = Math.max(0.001, K_FIELD * Math.abs(ia));
-        const ang = startFieldAng(theta), mag = startFieldMag(theta);
-        arrowRes.rotation.z = ang;
-        arrowRes.scale.x = Math.max(0.001, K_FIELD * mag);
-      } else {
-        const half = 0.5 * K_FIELD;
-        arrowMain.rotation.z = im >= 0 ? 0 : Math.PI;
-        arrowMain.scale.x = Math.max(0.001, K_FIELD * Math.abs(im));
-        arrowFwd.rotation.z = th;
-        arrowFwd.scale.x = half;
-        arrowBack.rotation.z = -th;
-        arrowBack.scale.x = half;
-      }
+      // rotor turns at (1 - slip) * theta
+      rotor.rotation.z = (1 - slip) * th;
 
-      // rotor: stopped during start, (1 - slip) * theta in run mode
-      rotor.rotation.z = running ? (1 - slip) * th : 0;
+      // flyweights flare with the spinning shaft and hold the switch lever open
+      weightTop.rotation.x = 0.7;
+      weightBottom.rotation.x = -0.7;
+      lever.rotation.z = 0.55;
 
-      // flyweights flare when the shaft spins; switch lever opens in run mode
-      const flare = running ? 0.7 : 0.12;
-      weightTop.rotation.x = flare;
-      weightBottom.rotation.x = -flare;
-      lever.rotation.z = running ? 0.55 : 0;
-
-      // induced bar current at slip frequency (50 Hz while the rotor is stopped)
+      // induced bar current at slip frequency
       for (let k = 0; k < BARS; k++) {
         const mat = barMats[k];
         mat.color.copy(barBase);
@@ -404,14 +326,9 @@ export default {
         { n: 4, name: 'Condensador de arranque', at: (v) => v.set(-1.3, 3.28, 0.05) },
         { n: 5, name: 'Interruptor centrífugo', at: (v) => v.set(1.62, 1.62, 0.62) },
         {
-          n: 6, name: 'Campo resultante', at: (v, s) => {
-            if (s.mech.mode === 'start') {
-              const a = startFieldAng(s.theta), m = startFieldMag(s.theta) * K_FIELD;
-              v.set(Math.cos(a) * m, Math.sin(a) * m, 0.88);
-            } else {
-              const im = Math.cos(s.theta * D2R), m = Math.abs(im) * K_FIELD;
-              v.set(im >= 0 ? m : -m, 0, 0.74);
-            }
+          n: 6, name: 'Campo pulsante', at: (v, s) => {
+            const im = Math.cos(s.theta * D2R), m = Math.abs(im) * K_FIELD;
+            v.set(im >= 0 ? m : -m, 0, 0.74);
           },
         },
         { n: 7, name: 'Contrapesos centrífugos', at: (v) => v.set(0, 0.42, 0.62) },
@@ -425,18 +342,13 @@ export default {
       readouts: [
         { label: 'Red', value: ({ s }) => `${Math.round(voltageOf(s.input))} V · 50 Hz` },
         {
-          label: 'Modo', value: ({ s }) => (s.mech.mode === 'start'
-            ? { text: 'Arranque · cerrado', cls: 'hot' }
-            : { text: 'Marcha · abierto', cls: 'on' }),
+          label: 'Interruptor', value: () => ({ text: 'abierto · solo principal', cls: 'on' }),
         },
         {
-          label: 'Rotor', value: ({ s }) => (s.mech.mode === 'start'
-            ? { text: '0 rpm · parado', cls: 'hot' }
-            : { text: `${Math.round(s.rate * (1 - slipOf(s.input)))} rpm`, cls: 'on' }),
+          label: 'Rotor', value: ({ s }) => ({ text: `${Math.round(s.rate * (1 - slipOf(s.input)))} rpm`, cls: 'on' }),
         },
         {
           label: 'Deslizamiento', value: ({ s }) => {
-            if (s.mech.mode === 'start') return '100% · 50 Hz';
             const sl = slipOf(s.input);
             return `${(sl * 100).toFixed(1)}% · ${(50 * sl).toFixed(1)} Hz`;
           },
