@@ -39,6 +39,15 @@ function setMode(s, mode) {
   });
 }
 
+// Torque-speed curves for the Arranque chart, relative to rated torque (1.0).
+// Fan load: torque proportional to speed squared, 1.0 at the 2910 rpm rated point.
+const INK_HEX = '#161b26';
+const N_RATED = 2910;
+const T_LOAD = (n) => (n / N_RATED) ** 2;
+const T_CAP = [[0, 1.8], [400, 2.02], [800, 2.2], [1200, 2.3], [1600, 2.24], [2000, 2.06], [2250, 1.8]];
+const T_MAIN = [[2250, 1.3], [2500, 1.45], [2700, 1.42], [2850, 1.15], [2910, 1.0], [2970, 0.5], [3000, 0]];
+const LOAD_PTS = [0, 300, 600, 900, 1200, 1500, 1800, 2100, 2400, 2700, 2910, 3000].map((n) => [n, T_LOAD(n)]);
+
 export default {
   id: 'motor-monofasico-arranque',
   meta: {
@@ -107,6 +116,32 @@ export default {
     label: 'Campo del estator frente al ángulo', x: (phi) => phi / 360,
     y: (phi, s) => (s.mech.mode === 'start' ? startFieldMag(phi) : Math.abs(Math.cos(phi * D2R))),
     yUnit: 'campo', xTicks: ['0°', 'ángulo eléctrico', '360°'], yMin: 1.1,
+  },
+  // Shown instead of the field plot while the switch is closed (Arranque mode).
+  plot2: {
+    when: (s) => s.mech.mode === 'start',
+    label: 'Par frente a velocidad · arranque',
+    xMax: 3000, xTicks: [0, 750, 1500, 2250, 3000], xUnit: 'rpm',
+    yMax: 2.4, yTicks: [0, 0.6, 1.2, 1.8, 2.4], yUnit: 'par',
+    bands: [{ from: 0, to: 2250, color: 'rgba(47,125,225,.06)' }],
+    curves: [
+      { points: T_CAP, color: HUES.blue, width: 3.4 },
+      { points: T_MAIN, color: HUES.grey, width: 3.2, dash: [8, 6] },
+      { points: LOAD_PTS, color: INK_HEX, width: 1.8 },
+    ],
+    transition: { x: 2250, from: 1.8, to: 1.3 },
+    markers: [
+      { x: 0, y: 1.8, color: HUES.blue, textColor: HUES.blue, label: 'arranque', dx: 10, dy: 24 },
+      { x: 2250, y: 1.8, color: HUES.blue, open: true },
+      { x: 2250, y: 1.3, color: HUES.grey, label: 'abre 2250', dx: -10, dy: -12, align: 'right' },
+      { x: 2910, y: 1.0, color: INK_HEX, label: 'equilibrio 2910', dx: -112, dy: 4, align: 'right', leader: true },
+    ],
+    legend: [
+      { label: 'Condensador', color: HUES.blue },
+      { label: 'Principal', color: HUES.grey, dash: true },
+      { label: 'Ventilador', color: INK_HEX },
+    ],
+    note: 'Curva aproximada de doble campo giratorio. Ventilador: par ∝ n². Sin animación.',
   },
   chart: {
     label: 'Vuelta eléctrica completa',

@@ -337,6 +337,15 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
 
   /* ---------------- x-y loop plot (P-V and friends) ---------------- */
   const PL = mech.plot;
+  const PL2 = mech.plot2;                 // optional second chart, e.g. torque vs speed
+  const torqueShown = () => !!(PL2 && PL2.when && PL2.when(state));
+  const plotLabelEl = $('plotLabel'), plotKeyEl = $('plotKey'), plotNoteEl = $('plotNote');
+  function syncPlotChrome() {
+    if (!PL) return;
+    if (plotLabelEl) plotLabelEl.textContent = torqueShown() ? PL2.label : PL.label;
+    if (plotKeyEl) plotKeyEl.hidden = !torqueShown();
+    if (plotNoteEl) plotNoteEl.hidden = !torqueShown();
+  }
   let plotMax = PL?.yMin ?? 1;
   function drawPlot() {
     if (!pctx || !PL) return;
@@ -381,6 +390,111 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
     const x = X(PL.x(phi, state)), y = Y(PL.y(phi, state));
     ctx.fillStyle = PAPER_HEX; ctx.strokeStyle = INK_HEX; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  /* ---------------- optional second plot: torque vs speed (Arranque) ---------------- */
+  // Same canvas and ink language as drawPlot; data, curves and labels come from mech.plot2.
+  function smoothCurve(ctx, pts) {
+    if (pts.length < 2) return;
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+      for (let k = 1; k <= 12; k++) {
+        const t = k / 12, t2 = t * t, t3 = t2 * t;
+        const x = 0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+        const y = 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+        ctx.lineTo(x, y);
+      }
+    }
+  }
+  function drawTorque() {
+    if (!pctx || !PL2) return;
+    const ctx = pctx, W = plot.width, H = plot.height;
+    ctx.clearRect(0, 0, W, H);
+    const padL = 64, padB = 48, padT = 16, padR = 20;
+    const xMax = PL2.xMax, yMax = PL2.yMax;
+    const X = (x) => padL + (W - padL - padR) * clamp01(x / xMax);
+    const Y = (y) => H - padB - (H - padB - padT) * clamp01(y / yMax);
+
+    for (const b of PL2.bands || []) {
+      ctx.fillStyle = b.color;
+      ctx.fillRect(X(b.from), padT, X(b.to) - X(b.from), H - padB - padT);
+    }
+
+    // grid, tick labels and axes
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(22,27,38,.14)';
+    ctx.fillStyle = 'rgba(22,27,38,.55)';
+    ctx.font = '500 17px Geist Mono';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const t of PL2.yTicks) {
+      const y = Y(t);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(t === 0 ? '0' : t.toFixed(1).replace('.', ','), padL - 8, y);
+    }
+    ctx.textBaseline = 'alphabetic';
+    for (const t of PL2.xTicks) {
+      ctx.textAlign = t === 0 ? 'left' : t === xMax ? 'right' : 'center';
+      ctx.fillText(String(t), X(t), H - padB + 20);
+    }
+    ctx.strokeStyle = 'rgba(22,27,38,.6)';
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, H - padB); ctx.lineTo(W - padR, H - padB);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(22,27,38,.55)';
+    ctx.font = '500 16px Geist Mono';
+    ctx.textAlign = 'center';
+    ctx.fillText(PL2.xUnit, (padL + W - padR) / 2, H - 6);
+    ctx.save(); ctx.translate(18, (padT + H - padB) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(PL2.yUnit, 0, 0); ctx.restore();
+
+    // curves: capacitor connected, main only, fan load
+    for (const c of PL2.curves) {
+      ctx.save();
+      ctx.strokeStyle = c.color; ctx.lineWidth = c.width || 3;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      if (c.dash) ctx.setLineDash(c.dash);
+      ctx.beginPath();
+      smoothCurve(ctx, c.points.map(([x, y]) => [X(x), Y(y)]));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // torque drop when the centrifugal switch opens
+    if (PL2.transition) {
+      const tr = PL2.transition, x = X(tr.x), y0 = Y(tr.from), y1 = Y(tr.to);
+      ctx.save();
+      ctx.strokeStyle = INK_HEX; ctx.fillStyle = INK_HEX; ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x - 7, y1 - 11); ctx.lineTo(x + 7, y1 - 11); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    // operating / transition markers with paper halo labels
+    for (const mk of PL2.markers || []) {
+      const x = X(mk.x), y = Y(mk.y);
+      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = mk.open ? PAPER_HEX : (mk.color || INK_HEX); ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = mk.color || INK_HEX; ctx.stroke();
+      if (!mk.label) continue;
+      const lx = x + (mk.dx ?? 10), ly = y + (mk.dy ?? -10);
+      if (mk.leader) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(22,27,38,.72)'; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(lx + (mk.align === 'right' ? 4 : -4), ly - 5);
+        ctx.lineTo(x + (mk.align === 'right' ? -11 : 11), y - 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.font = '500 17px Geist Mono';
+      ctx.textAlign = mk.align || 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = PAPER_HEX;
+      ctx.strokeText(mk.label, lx, ly);
+      ctx.fillStyle = mk.textColor || INK_HEX;
+      ctx.fillText(mk.label, lx, ly);
+    }
   }
 
   /* ---------------- callouts ---------------- */
@@ -585,7 +699,8 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
     placeTags(vw, vh);
     updatePanel();
     if (chart) drawChart();
-    drawPlot();
+    syncPlotChrome();
+    if (torqueShown()) drawTorque(); else drawPlot();
     updateGauge();
     requestAnimationFrame(frame);
   }
@@ -677,7 +792,7 @@ function buildDom(mech, figure) {
           <div class="ctrl-row"><label>Slow motion</label><span id="slowVal">${speedLabel(mech.speed ?? mech.speeds[0])} speed</span></div>
           <div class="seg seg-wide" id="slowSeg">${speeds}</div>
         </div>
-        ${mech.plot ? `<div class="plot-box"><div class="plot-head"><span>${esc(mech.plot.label)}</span>${N > 1 ? `<span class="plot-sub">${esc(mech.instances.short.toLowerCase())} <b id="plotInst">1</b></span>` : ''}</div><canvas id="plot" width="560" height="300"></canvas></div>` : ''}
+        ${mech.plot ? `<div class="plot-box"><div class="plot-head"><span id="plotLabel">${esc(mech.plot.label)}</span>${N > 1 ? `<span class="plot-sub">${esc(mech.instances.short.toLowerCase())} <b id="plotInst">1</b></span>` : ''}</div><canvas id="plot" width="560" height="300"></canvas>${mech.plot2?.legend ? `<ul class="plot-key" id="plotKey" hidden>${mech.plot2.legend.map((l) => `<li><i class="${l.dash ? 'dash' : ''}" style="border-color:${l.color}; background:${l.dash ? 'transparent' : l.color}"></i>${esc(l.label)}</li>`).join('')}</ul>` : ''}${mech.plot2?.note ? `<p class="plot-note" id="plotNote" hidden>${esc(mech.plot2.note)}</p>` : ''}</div>` : ''}
         ${actions ? transport.replace('</div>', `<span class="acts">${actions}</span></div>`) : transport}
         <div class="title-block" aria-label="Drawing information">
           <div class="tb-main"><span>Title</span><b>${esc(m.titleBlock.title)}</b></div>
