@@ -14,6 +14,8 @@ Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hec
 | 03 | Motor monofásico 120 V, 50 Hz, 2 polos, con condensador permanente | `models/motor-monofasico/` | Bobina principal y auxiliar desfasadas 90°, campo giratorio elíptico, rotor de jaula con deslizamiento según la tensión |
 | 04 | Motor monofásico 120 V, 50 Hz, 2 polos, con condensador de arranque e interruptor centrífugo | `models/motor-monofasico-arranque/` | Marcha estable: interruptor abierto, solo principal, campo pulsante descompuesto en directo e inverso, contrapesos, rotor con deslizamiento según la tensión |
 | 05 | Relé SPST de 14 V DC | `models/rele-14v-dc/` | Bobina, núcleo, armadura, resorte, contacto 30–87, diodo de protección y lámpara de carga |
+| 06 | Motor de paso bipolar de 2 fases, 1.8° por paso | `models/motor-paso/` | Estator de 8 polos, rotor dentado de 50 dientes con imán, bobinas A y B, secuencia A+ B+ A− B− y frecuencia de pasos |
+| 07 | Motor lineal síncrono trifásico 220 V, 50 Hz | `models/motor-lineal/` | Riel de imanes N/S alternados con paso polar de 30 mm, carro con bobinas A, B y C, campo viajero, frecuencia 10–60 Hz y retorno con secuencia invertida |
 
 ## Estructura
 
