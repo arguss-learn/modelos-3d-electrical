@@ -13,6 +13,7 @@ Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hec
 | 02 | Motor BLDC de bicicleta eléctrica 48 V, 500 W | `models/motor-bldc-bicicleta/` | Conmutación de 6 pasos, sensores Hall, campana con imanes, controlador y llanta en fantasma |
 | 03 | Motor monofásico 120 V, 50 Hz, 2 polos, con condensador permanente | `models/motor-monofasico/` | Bobina principal y auxiliar desfasadas 90°, campo giratorio elíptico, rotor de jaula con deslizamiento según la tensión |
 | 04 | Motor monofásico 120 V, 50 Hz, 2 polos, con condensador de arranque e interruptor centrífugo | `models/motor-monofasico-arranque/` | Marcha estable: interruptor abierto, solo principal, campo pulsante descompuesto en directo e inverso, contrapesos, rotor con deslizamiento según la tensión |
+| 05 | Relé SPST de 14 V DC | `models/rele-14v-dc/` | Bobina, núcleo, armadura, resorte, contacto 30–87, diodo de protección y lámpara de carga |
 
 ## Estructura
 
