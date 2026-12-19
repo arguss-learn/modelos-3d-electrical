@@ -20,6 +20,7 @@ Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hec
 | 09 | Electroválvula 2/2 NC de acción directa, 24 V DC, agua hasta 8 bar | `models/electrovalvula/` | Cuerpo de latón en corte, bobina, núcleo fijo, vástago con junta, resorte de retorno, asiento de 4 mm, manómetro de entrada, chorro de agua y gráfica Q–P |
 | 10 | Electroimán / solenoide de herradura 24 V DC, armadura guiada, carga hasta 5 kg | `models/electroiman/` | Núcleo laminado en U, dos bobinas de excitación, armadura móvil, entrehierro, gancho con pesas, fuente 0–24 V DC, líneas de campo y gráfica fuerza–entrehierro |
 | 11 | Transformador monofásico 230/12 V, 50 Hz, núcleo laminado | `models/transformador/` | Núcleo cerrado laminado, devanado primario de 460 espiras, secundario de 12–48 espiras, flujo alterno con flechas que invierten su sentido, lámpara de carga y gráfica flujo–ángulo |
+| 12 | Autotransformador regulador 0–230 V, 50 Hz, toma móvil | `models/autotransformador/` | Núcleo toroidal con bobina única de 400 espiras, escobilla con brazo giratorio sobre 270°, terminales común y de línea, red 0–240 V, lámpara de 240 Ω, flujo alterno y gráfica tensión de salida–toma |
 
 ## Estructura
 
