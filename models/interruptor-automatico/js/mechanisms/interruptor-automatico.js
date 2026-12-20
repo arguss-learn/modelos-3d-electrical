@@ -386,10 +386,10 @@ export default {
     { key: 'arco', label: 'Arco', on: true },
   ],
   view: {
-    target: [0.02, 0.28, 0.55], dir: [2.65, 3.0, 9.2],
-    radius: 4.9, radiusFigure: 4.65, radiusCompact: 5.45,
+    target: [0.0, 0.48, 0.12], dir: [-9.8, 2.55, 2.55],
+    radius: 4.55, radiusFigure: 4.25, radiusCompact: 5.15,
     minDist: 3.6, maxDist: 36,
-    box: [[-3.55, -1.95, -1.15], [3.65, 3.10, 2.95]],
+    box: [[-0.8, -1.95, -3.45], [0.8, 3.42, 3.80]],
   },
   compactCallouts: [1, 3, 5, 8, 9, 13],
 
@@ -453,47 +453,47 @@ export default {
       return plane;
     }
 
+    /* ---------- helpers for side cutaway (YZ plane, viewed from -X) ---------- */
+    const prismZY = (pts, width) => {
+      const shape = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false, curveSegments: 8 });
+      geo.rotateY(-Math.PI / 2);
+      geo.translate(width / 2, 0, 0);
+      return geo;
+    };
+    const addTube = (parent, pts, r, mat, seg = 40) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+      parent.add(part(new THREE.TubeGeometry(curve, seg, r, 8), mat, { edges: false }));
+    };
+
     /* ---------- bench ---------- */
-    const base = part(new THREE.BoxGeometry(8.0, 0.18, 4.4), M.dark);
-    base.position.set(0, -1.78, 0.65);
+    const base = part(new THREE.BoxGeometry(2.20, 0.18, 7.20), M.dark);
+    base.position.set(0, -1.78, 0.12);
     root.add(base);
-    const baseTop = part(new THREE.BoxGeometry(8.1, 0.07, 4.5), M.alloy);
-    baseTop.position.set(0, -1.655, 0.65);
+    const baseTop = part(new THREE.BoxGeometry(2.24, 0.07, 7.28), M.alloy);
+    baseTop.position.set(0, -1.655, 0.12);
     root.add(baseTop);
     const BENCH_Y = -1.62;
 
-    /* ---------- DIN rail and supports ---------- */
+    /* ---------- DIN rail (cross-section seen from the side) and stand ---------- */
     const railGroup = new THREE.Group();
     root.add(railGroup);
-    [-2.35, 2.35].forEach((x) => {
-      const post = part(new THREE.BoxGeometry(0.20, 2.10, 0.20), M.steel);
-      post.position.set(x, -0.57, -0.55);
-      railGroup.add(post);
-      const foot = part(new THREE.BoxGeometry(0.52, 0.10, 0.46), M.dark);
-      foot.position.set(x, BENCH_Y + 0.05, -0.45);
-      railGroup.add(foot);
-    });
-    const rail = part(new THREE.BoxGeometry(5.9, 0.54, 0.16), M.steel);
-    rail.position.set(0, 0.48, -0.50);
-    railGroup.add(rail);
-    [0.755, 0.205].forEach((y) => {
-      const lip = part(new THREE.BoxGeometry(5.9, 0.055, 0.07), M.alloy);
-      lip.position.set(0, y, -0.395);
-      railGroup.add(lip);
-    });
-    for (let x = -2.76; x <= 2.761; x += 0.46) {
-      if (Math.abs(x) < 1.18) continue;
-      [-0.05, 0.05].forEach((dy) => {
-        const slot = part(new THREE.BoxGeometry(0.22, 0.075, 0.02), darkMat, { edges: false });
-        slot.position.set(x, 0.48 + dy, -0.411);
-        railGroup.add(slot);
-      });
+    const railProfile = [
+      [-0.98, 0.16], [-0.58, 0.16], [-0.58, 0.215], [-0.905, 0.215],
+      [-0.905, 0.745], [-0.58, 0.745], [-0.58, 0.80], [-0.98, 0.80],
+    ];
+    railGroup.add(part(prismZY(railProfile, 1.78), M.steel));
+    for (const y of [0.34, 0.49, 0.64]) {
+      const slot = part(new THREE.BoxGeometry(0.014, 0.15, 0.06), darkMat, { edges: false });
+      slot.position.set(-0.896, y, -0.85);
+      railGroup.add(slot);
     }
-    [-1.13, 1.13].forEach((x) => {
-      const stop = part(new THREE.BoxGeometry(0.14, 0.66, 0.28), M.alloy);
-      stop.position.set(x, 0.48, -0.30);
-      railGroup.add(stop);
-    });
+    const railPost = part(new THREE.BoxGeometry(0.28, 1.74, 0.18), M.dark);
+    railPost.position.set(0, -0.71, -1.02);
+    railGroup.add(railPost);
+    const railFoot = part(new THREE.BoxGeometry(0.58, 0.08, 0.52), M.dark);
+    railFoot.position.set(0, BENCH_Y + 0.04, -1.00);
+    railGroup.add(railFoot);
 
     /* ---------- translucent 1-module MCB casing ---------- */
     const casingGroup = new THREE.Group();
@@ -502,69 +502,62 @@ export default {
 
     const MCB_W = 0.92;
     const MCB_PROFILE = [
-      [-0.42, -1.18], [1.62, -1.18], [1.98, -0.90], [1.98, 0.50],
-      [2.34, 0.80], [2.34, 2.06], [2.02, 2.48], [1.32, 2.90],
-      [0.10, 2.90], [-0.42, 2.58],
+      [-0.58, -1.18], [1.60, -1.18], [1.98, -0.88], [1.98, 0.44],
+      [2.36, 0.80], [2.36, 2.04], [2.04, 2.46], [1.26, 2.90],
+      [0.10, 2.90], [-0.58, 2.30],
     ];
-    // Side profile in (depth, height), extruded across the module width.
-    const prismZY = (pts, width) => {
-      const shape = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false, curveSegments: 8 });
-      geo.rotateY(-Math.PI / 2);
-      geo.translate(width / 2, 0, 0);
-      return geo;
-    };
     const halfW = MCB_W / 2 - 0.012;
     [-1, 1].forEach((side) => {
       const geo = prismZY(MCB_PROFILE, halfW);
       const shell = ghost(geo, 22);
       shell.add(new THREE.LineSegments(
         new THREE.EdgesGeometry(geo, 22),
-        new THREE.LineBasicMaterial({ color: '#161b26', transparent: true, opacity: 0.24 }),
+        new THREE.LineBasicMaterial({ color: '#161b26', transparent: true, opacity: 0.26 }),
       ));
       shell.position.x = side * (halfW / 2 + 0.012);
       casingGroup.add(shell);
     });
-    const backPlate = part(new THREE.BoxGeometry(0.74, 3.62, 0.05), M.steel);
-    backPlate.position.set(0, 0.82, -0.31);
+    const backPlate = part(new THREE.BoxGeometry(0.66, 3.34, 0.045), M.dark);
+    backPlate.position.set(0, 0.72, -0.34);
     casingGroup.add(backPlate);
 
-    // DIN clip: two jaws on the rail plus the release tab under the back edge.
-    const clipTop = part(new THREE.BoxGeometry(0.58, 0.06, 0.21), M.alloy);
-    clipTop.position.set(0, 0.785, -0.51);
+    // DIN clip: two jaws, spine and rear release tab.
+    const clipTop = part(new THREE.BoxGeometry(0.62, 0.065, 0.28), M.alloy);
+    clipTop.position.set(0, 0.80, -0.60);
     casingGroup.add(clipTop);
-    const clipBottom = part(new THREE.BoxGeometry(0.58, 0.075, 0.25), M.steel);
-    clipBottom.position.set(0, 0.19, -0.49);
+    const clipBottom = part(new THREE.BoxGeometry(0.62, 0.075, 0.30), M.steel);
+    clipBottom.position.set(0, 0.145, -0.60);
     casingGroup.add(clipBottom);
-    const clipLever = part(new THREE.BoxGeometry(0.28, 0.24, 0.075), M.alloy);
-    clipLever.position.set(0, -1.28, 1.68);
-    clipLever.rotation.x = -0.22;
+    const clipSpine = part(new THREE.BoxGeometry(0.62, 0.72, 0.055), M.alloy);
+    clipSpine.position.set(0, 0.48, -0.455);
+    casingGroup.add(clipSpine);
+    const clipLever = part(new THREE.BoxGeometry(0.26, 1.22, 0.06), M.steel);
+    clipLever.position.set(0, -0.45, -0.65);
+    clipLever.rotation.x = 0.17;
     casingGroup.add(clipLever);
-    const clipFoot = part(new THREE.BoxGeometry(0.36, 0.09, 0.11), M.steel);
-    clipFoot.position.set(0, -1.41, 1.70);
-    clipFoot.rotation.x = -0.22;
+    const clipFoot = part(new THREE.BoxGeometry(0.36, 0.10, 0.085), M.steel);
+    clipFoot.position.set(0, -1.022, -0.748);
+    clipFoot.rotation.x = 0.17;
     casingGroup.add(clipFoot);
-    const clipNotch = part(new THREE.BoxGeometry(0.17, 0.035, 0.115), darkMat, { edges: false });
-    clipNotch.position.set(0, -1.41, 1.705);
-    clipNotch.rotation.x = -0.22;
+    const clipNotch = part(new THREE.BoxGeometry(0.18, 0.045, 0.09), darkMat, { edges: false });
+    clipNotch.position.set(0, -1.075, -0.757);
+    clipNotch.rotation.x = 0.17;
     casingGroup.add(clipNotch);
 
-    // Front bezel around the toggle nose.
+    // Front bezel around the toggle slot.
     [-0.365, 0.365].forEach((x) => {
-      const bar = part(new THREE.BoxGeometry(0.035, 1.14, 0.05), toon('#c3ccd8'));
-      bar.position.set(x, 1.43, 2.348);
+      const bar = part(new THREE.BoxGeometry(0.035, 1.20, 0.05), toon('#c3ccd8'));
+      bar.position.set(x, 1.43, 2.368);
       casingGroup.add(bar);
     });
-    [0.86, 2.00].forEach((y) => {
+    [0.84, 2.02].forEach((y) => {
       const bar = part(new THREE.BoxGeometry(0.765, 0.035, 0.05), toon('#c3ccd8'));
-      bar.position.set(0, y, 2.348);
+      bar.position.set(0, y, 2.368);
       casingGroup.add(bar);
     });
-
-    // Toggle slot (rounded capsule) cut into the nose face.
     const slot = new THREE.Group();
     slot.name = 'slot';
-    slot.position.set(0, 1.42, 2.345);
+    slot.position.set(0, 1.42, 2.366);
     casingGroup.add(slot);
     const slotBody = part(new THREE.BoxGeometry(0.16, 0.68, 0.028), darkMat, { edges: false });
     slot.add(slotBody);
@@ -574,141 +567,139 @@ export default {
       slot.add(cap);
     });
 
-    // Front markings, rating badge and status flag.
+    // Front markings, rating badge and status flag on the lower face.
     const ratingLabel = makeLabel('C16', 0.52, 0.21, { fg: '#161b26', bg: 'rgba(248,249,251,.95)', border: '#161b26', weight: 600 });
-    ratingLabel.position.set(-0.03, -0.15, 1.986);
+    ratingLabel.position.set(-0.03, -0.12, 1.992);
     casingGroup.add(ratingLabel);
-    const voltageLabel = makeLabel('230/400 V~', 0.64, 0.20, { fg: '#161b26', bg: null, weight: 600 });
-    voltageLabel.position.set(-0.03, -0.40, 1.986);
+    const voltageLabel = makeLabel('230/400 V~', 0.64, 0.19, { fg: '#161b26', bg: null, weight: 600 });
+    voltageLabel.position.set(-0.03, -0.35, 1.992);
     casingGroup.add(voltageLabel);
-    const breakingLabel = makeLabel('6000 A · 50 Hz', 0.64, 0.18, { fg: 'rgba(22,27,38,.68)', bg: null, weight: 600 });
-    breakingLabel.position.set(-0.03, -0.62, 1.986);
+    const breakingLabel = makeLabel('6000 A · 50 Hz', 0.64, 0.17, { fg: 'rgba(22,27,38,.68)', bg: null, weight: 600 });
+    breakingLabel.position.set(-0.03, -0.56, 1.992);
     casingGroup.add(breakingLabel);
 
     const onLabel = makeLabel('ON', 0.17, 0.075, { fg: 'rgba(22,27,38,.74)', bg: null, weight: 600 });
-    onLabel.position.set(-0.27, 1.68, 2.376);
+    onLabel.position.set(-0.27, 1.68, 2.392);
     casingGroup.add(onLabel);
     const offLabel = makeLabel('OFF', 0.19, 0.075, { fg: 'rgba(22,27,38,.58)', bg: null, weight: 600 });
-    offLabel.position.set(-0.27, 1.00, 2.376);
+    offLabel.position.set(-0.27, 1.00, 2.392);
     casingGroup.add(offLabel);
 
     const indicatorMat = toon(HUES.red, { emissive: new THREE.Color(HUES.red), emissiveIntensity: 0.6 });
     const indFrame = part(new THREE.BoxGeometry(0.30, 0.19, 0.035), darkMat);
-    indFrame.position.set(0.20, 0.22, 1.986);
+    indFrame.position.set(0.22, 0.20, 1.992);
     casingGroup.add(indFrame);
     const indicator = part(new THREE.BoxGeometry(0.21, 0.11, 0.022), indicatorMat, { edges: false });
-    indicator.position.set(0.20, 0.22, 2.008);
+    indicator.position.set(0.22, 0.20, 2.014);
     casingGroup.add(indicator);
 
     // Top and bottom terminal wells with screw heads.
+    const TOP_SCREW_Y = 2.905, BOT_SCREW_Y = -1.195;
     const terminalWell = (y) => {
-      const well = part(new THREE.BoxGeometry(0.50, 0.04, 0.48), darkMat);
+      const well = part(new THREE.BoxGeometry(0.58, 0.045, 0.52), darkMat);
       well.position.set(0, y, 0.95);
       casingGroup.add(well);
-      const screw = part(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 22), M.steel);
-      screw.position.set(0, y + Math.sign(y) * 0.025, 0.95);
+      const screw = part(new THREE.CylinderGeometry(0.13, 0.13, 0.075, 22), M.steel);
+      screw.position.set(0, y + Math.sign(y) * 0.035, 0.95);
       casingGroup.add(screw);
       const slotBar = part(new THREE.BoxGeometry(0.18, 0.018, 0.035), darkMat, { edges: false });
-      slotBar.position.set(0, y + Math.sign(y) * 0.068, 0.95);
+      slotBar.position.set(0, y + Math.sign(y) * 0.077, 0.95);
       casingGroup.add(slotBar);
     };
-    terminalWell(2.91);
-    terminalWell(-1.19);
+    terminalWell(TOP_SCREW_Y);
+    terminalWell(BOT_SCREW_Y);
 
-    /* ---------- toggle handle (kept visible when casing is hidden) ---------- */
+    /* ---------- toggle handle (stays visible when casing is hidden) ---------- */
     const handleGroup = new THREE.Group();
     handleGroup.name = 'toggle';
-    handleGroup.position.set(0, 1.42, 2.18);
+    handleGroup.position.set(0, 1.42, 2.16);
     root.add(handleGroup);
-    const toggleAxle = part(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 18).rotateZ(Math.PI / 2), M.dark);
+    const toggleAxle = part(new THREE.CylinderGeometry(0.075, 0.075, 0.30, 18).rotateZ(Math.PI / 2), M.dark);
     handleGroup.add(toggleAxle);
-    const toggleStem = part(new THREE.BoxGeometry(0.18, 0.13, 0.28), M.steel);
-    toggleStem.position.set(0, 0, 0.14);
+    const toggleStem = part(new THREE.BoxGeometry(0.18, 0.13, 0.26), M.steel);
+    toggleStem.position.set(0, 0, 0.15);
     handleGroup.add(toggleStem);
     const grip = part(new THREE.BoxGeometry(0.20, 0.32, 0.14), gripMat);
-    grip.position.set(0, 0, 0.37);
+    grip.position.set(0, 0, 0.36);
     handleGroup.add(grip);
     const gripBand = part(new THREE.BoxGeometry(0.205, 0.045, 0.15), toon('#f8f9fb'), { edges: false });
-    gripBand.position.set(0, 0, 0.37);
+    gripBand.position.set(0, 0, 0.36);
     handleGroup.add(gripBand);
-
-    /* ---------- current path: terminal lugs, fixed contact, moving arm, braid ---------- */
+    /* ---------- current path: lugs, fixed contact, moving arm, shunt ---------- */
     const contactGroup = new THREE.Group();
     root.add(contactGroup);
-    const copperPath = (pts, r = 0.055) => {
-      const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-      contactGroup.add(part(new THREE.TubeGeometry(curve, 40, r, 8), copperMat, { edges: false }));
-    };
     const terminalLug = (y) => {
-      const lug = part(new THREE.BoxGeometry(0.26, 0.22, 0.30), copperMat);
-      lug.position.set(0, y, 0.95);
-      contactGroup.add(lug);
+      const block = part(new THREE.BoxGeometry(0.36, 0.30, 0.40), copperMat);
+      block.position.set(0, y, 0.95);
+      contactGroup.add(block);
+      const clamp = part(new THREE.BoxGeometry(0.42, 0.055, 0.46), darkMat);
+      clamp.position.set(0, y + 0.09, 0.95);
+      contactGroup.add(clamp);
     };
-    terminalLug(2.78);
-    terminalLug(-1.06);
-    // top terminal: runs behind the arc chamber down to the fixed contact
-    copperPath([
-      [0, 2.78, 0.88], [0, 2.58, 0.72], [-0.15, 2.44, 0.22], [-0.245, 2.18, 0.17],
-      [-0.245, 1.55, 0.22], [-0.245, 1.36, 0.46], [-0.245, 1.26, 0.58],
-    ]);
-    // bottom terminal: cable up to the trip solenoid, then through its winding
-    copperPath([
-      [0, -1.06, 0.88], [-0.10, -1.02, 0.84], [-0.25, -0.82, 0.60],
-      [-0.30, -0.42, 0.46], [-0.22, -0.05, 0.53],
-    ], 0.05);
-    // bimetal base to the top of the trip solenoid
-    copperPath([
-      [0.24, -0.34, 0.58], [0.06, -0.12, 0.43], [-0.08, 0.28, 0.43], [-0.22, 0.55, 0.53],
-    ], 0.05);
+    terminalLug(2.72);
+    terminalLug(-0.99);
 
-    const fixedBus = part(new THREE.BoxGeometry(0.12, 0.42, 0.13), busMat);
-    fixedBus.position.set(-0.245, 1.43, 0.50);
+    // Top (line) terminal bus runs down behind the arc chamber to the fixed contact.
+    addTube(contactGroup, [
+      [0.14, 2.70, 0.95], [0.20, 2.56, 0.82], [0.20, 2.42, 0.66], [0.20, 1.68, 0.62],
+    ], 0.052, copperMat, 34);
+    // Bottom (load) terminal bus returns from the trip solenoid base.
+    addTube(contactGroup, [
+      [0, -0.96, 0.93], [-0.06, -0.84, 0.90], [-0.08, -0.60, 0.86], [-0.08, -0.32, 0.82],
+      [-0.06, -0.08, 0.80], [-0.04, 0.01, 0.74], [-0.02, 0.03, 0.67],
+    ], 0.050, copperMat, 40);
+    const fixedBus = part(new THREE.BoxGeometry(0.15, 0.50, 0.15), copperMat);
+    fixedBus.position.set(0.20, 1.42, 0.62);
     contactGroup.add(fixedBus);
-    const fixedPad = part(new THREE.BoxGeometry(0.20, 0.14, 0.25), padMat);
-    fixedPad.position.set(-0.245, 1.23, 0.58);
+    const fixedPad = part(new THREE.BoxGeometry(0.28, 0.11, 0.26), padMat);
+    fixedPad.position.set(0, 1.245, 0.63);
     contactGroup.add(fixedPad);
 
-    const ARM_PIVOT = new THREE.Vector3(0.28, 1.23, 0.62);
-    const ARM_LEN = 0.58;
+    const ARM_PIVOT = new THREE.Vector3(0, 1.12, 1.12);
+    const ARM_LEN = 0.52;
     const armGroup = new THREE.Group();
     armGroup.position.copy(ARM_PIVOT);
     contactGroup.add(armGroup);
-    const armBar = part(new THREE.BoxGeometry(ARM_LEN, 0.11, 0.16), copperMat);
-    armBar.position.set(-ARM_LEN / 2, 0, 0);
+    const armBar = part(new THREE.BoxGeometry(0.22, 0.10, ARM_LEN), copperMat);
+    armBar.position.set(0, 0, -ARM_LEN / 2);
     armGroup.add(armBar);
-    const movingPad = part(new THREE.BoxGeometry(0.17, 0.14, 0.24), padMat);
-    movingPad.position.set(-0.525, 0, 0);
+    const movingPad = part(new THREE.BoxGeometry(0.26, 0.12, 0.18), padMat);
+    movingPad.position.set(0, 0.018, -0.50);
     armGroup.add(movingPad);
-    const armLug = part(new THREE.BoxGeometry(0.08, 0.10, 0.13), M.dark, { edges: false });
-    armLug.position.set(-0.10, -0.055, 0.02);
+    const armLug = part(new THREE.BoxGeometry(0.16, 0.09, 0.12), darkMat, { edges: false });
+    armLug.position.set(0, -0.06, -0.10);
     armGroup.add(armLug);
-    const pivotPin = part(new THREE.CylinderGeometry(0.085, 0.085, 0.34, 24).rotateX(Math.PI / 2), M.dark);
+    const pivotPlate = part(new THREE.BoxGeometry(0.07, 0.28, 0.28), darkMat);
+    pivotPlate.position.set(0.22, 1.10, 1.13);
+    contactGroup.add(pivotPlate);
+    const pivotPin = part(new THREE.CylinderGeometry(0.085, 0.085, 0.38, 24).rotateZ(Math.PI / 2), M.dark);
     pivotPin.position.copy(ARM_PIVOT);
     contactGroup.add(pivotPin);
-    const pivotCap = part(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 20).rotateX(Math.PI / 2), M.alloy);
-    pivotCap.position.set(ARM_PIVOT.x, ARM_PIVOT.y, ARM_PIVOT.z + 0.20);
+    const pivotCap = part(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 20).rotateZ(Math.PI / 2), M.alloy);
+    pivotCap.position.set(-0.205, ARM_PIVOT.y, ARM_PIVOT.z);
     contactGroup.add(pivotCap);
 
-    // flexible copper shunt: moving-arm pivot to the free part of the bimetal
-    const SHUNT_P = new THREE.Vector3(0.28, 1.18, 0.60);
-    const shuntLink = part(new THREE.BoxGeometry(0.07, 1, 0.055), copperMat, { edges: false, outline: false });
-    contactGroup.add(shuntLink);
+    // Flexible copper shunt from the moving arm back up to the bimetal anchor.
+    addTube(contactGroup, [
+      [-0.10, 1.12, 1.10], [-0.10, 1.00, 0.98], [-0.10, 0.95, 0.72], [-0.10, 1.04, 0.42],
+      [-0.10, 1.42, 0.26], [-0.10, 1.90, 0.22], [-0.10, 2.28, 0.21], [-0.08, 2.40, 0.16],
+    ], 0.045, copperMat, 72);
 
-    /* ---------- opening spring ---------- */
+    /* ---------- opening spring under the moving arm ---------- */
     const springGroup = new THREE.Group();
     root.add(springGroup);
-    const SPRING = { x: 0.06, y: -0.42, z: 0.66 };
-    const guideRod = part(new THREE.CylinderGeometry(0.03, 0.03, 1.32, 12), M.steel);
-    guideRod.position.set(SPRING.x, SPRING.y + 0.65, SPRING.z - 0.07);
-    springGroup.add(guideRod);
-    const springBase = part(new THREE.BoxGeometry(0.34, 0.07, 0.22), M.dark);
-    springBase.position.set(SPRING.x, SPRING.y - 0.04, SPRING.z);
+    const SPRING = { x: 0, y: 0.30, z: 1.02 };
+    const springBase = part(new THREE.BoxGeometry(0.34, 0.06, 0.26), M.dark);
+    springBase.position.set(SPRING.x, SPRING.y - 0.03, SPRING.z);
     springGroup.add(springBase);
-    const springCoil = part(springGeometry(0.12, 8, 0.024), springMat, { edges: false });
+    const guideRod = part(new THREE.CylinderGeometry(0.022, 0.022, 0.94, 12), M.steel);
+    guideRod.position.set(SPRING.x, SPRING.y + 0.44, SPRING.z);
+    springGroup.add(guideRod);
+    const springCoil = part(springGeometry(0.105, 7, 0.020), springMat, { edges: false });
     springCoil.position.set(SPRING.x, SPRING.y, SPRING.z);
     springGroup.add(springCoil);
-    const springTop = part(new THREE.BoxGeometry(0.34, 0.07, 0.22), M.alloy);
-    springTop.position.set(SPRING.x, SPRING.y + 0.62, SPRING.z);
+    const springTop = part(new THREE.BoxGeometry(0.32, 0.055, 0.24), M.alloy);
+    springTop.position.set(SPRING.x, SPRING.y, SPRING.z);
     springGroup.add(springTop);
     const springLink = part(new THREE.BoxGeometry(0.04, 1, 0.04), M.steel, { edges: false });
     springGroup.add(springLink);
@@ -717,104 +708,131 @@ export default {
     const tripGroup = new THREE.Group();
     root.add(tripGroup);
 
+    // blue carrier link from the handle axis to the latch
+    const carrierLink = part(new THREE.BoxGeometry(0.09, 0.08, 0.64), latchMat);
+    carrierLink.position.set(0.12, 1.48, 1.82);
+    carrierLink.rotation.x = 0.10;
+    tripGroup.add(carrierLink);
+
     // latch pawl that holds the moving arm closed
     const latchGroup = new THREE.Group();
-    latchGroup.position.set(0.12, 1.62, 0.68);
+    latchGroup.position.set(0, 1.66, 1.40);
     tripGroup.add(latchGroup);
-    const pawl = part(new THREE.BoxGeometry(0.10, 0.30, 0.14), latchMat);
-    pawl.position.set(0, -0.15, 0);
+    const pawl = part(new THREE.BoxGeometry(0.14, 0.30, 0.12), latchMat);
     latchGroup.add(pawl);
-    const hook = part(new THREE.BoxGeometry(0.22, 0.09, 0.16), latchMat);
-    hook.position.set(-0.04, -0.35, 0);
+    const hook = part(new THREE.BoxGeometry(0.16, 0.10, 0.22), latchMat);
+    hook.position.set(0, -0.21, -0.06);
     latchGroup.add(hook);
-    const latchTail = part(new THREE.BoxGeometry(0.26, 0.08, 0.14), latchMat);
-    latchTail.position.set(-0.14, 0.04, 0);
+    const latchTail = part(new THREE.BoxGeometry(0.14, 0.12, 0.16), latchMat);
+    latchTail.position.set(0, 0.16, 0.10);
     latchGroup.add(latchTail);
-    const latchPin = part(new THREE.CylinderGeometry(0.065, 0.065, 0.30, 20).rotateX(Math.PI / 2), M.steel);
-    latchPin.position.z = 0.03;
+    const latchPin = part(new THREE.CylinderGeometry(0.06, 0.06, 0.34, 20).rotateZ(Math.PI / 2), M.steel);
     latchGroup.add(latchPin);
+    const latchCap = part(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 18).rotateZ(Math.PI / 2), M.alloy);
+    latchCap.position.set(-0.195, 0, 0);
+    latchGroup.add(latchCap);
 
-    // bimetal strip: passive layer + active layer that reddens with heat
-    const BIMETAL = { x: 0.285, y: -0.42, z: 0.48, h: 1.84 };
+    // horizontal bimetal strip above the arc chamber, anchored at the rear
+    const BIMETAL = { x: 0, y: 2.42, z: 0.12, len: 1.14 };
     const bimetalGroup = new THREE.Group();
     bimetalGroup.position.set(BIMETAL.x, BIMETAL.y, BIMETAL.z);
     tripGroup.add(bimetalGroup);
-    const passiveStrip = part(new THREE.BoxGeometry(0.045, BIMETAL.h, 0.18), M.steel);
-    passiveStrip.position.set(0.028, BIMETAL.h / 2, 0);
+    const passiveStrip = part(new THREE.BoxGeometry(0.18, 0.04, BIMETAL.len), M.steel);
+    passiveStrip.position.set(0, -0.022, BIMETAL.len / 2 + 0.02);
     bimetalGroup.add(passiveStrip);
-    const activeStrip = part(new THREE.BoxGeometry(0.055, BIMETAL.h, 0.18), bimetalMat);
-    activeStrip.position.set(-0.028, BIMETAL.h / 2, 0);
+    const activeStrip = part(new THREE.BoxGeometry(0.18, 0.05, BIMETAL.len), bimetalMat);
+    activeStrip.position.set(0, 0.026, BIMETAL.len / 2 + 0.02);
     bimetalGroup.add(activeStrip);
-    const bimetalClamp = part(new THREE.BoxGeometry(0.16, 0.11, 0.24), darkMat);
-    bimetalClamp.position.set(0, 0.04, 0);
+    const bimetalClamp = part(new THREE.BoxGeometry(0.26, 0.16, 0.14), darkMat);
+    bimetalClamp.position.set(0, 0, 0.02);
     bimetalGroup.add(bimetalClamp);
-    const bimetalFoot = part(new THREE.BoxGeometry(0.18, 0.10, 0.08), copperMat);
-    bimetalFoot.position.set(0, 0.07, 0.11);
+    const bimetalFoot = part(new THREE.BoxGeometry(0.16, 0.10, 0.12), copperMat);
+    bimetalFoot.position.set(0, -0.09, 0.035);
     bimetalGroup.add(bimetalFoot);
-    const bimetalTap = part(new THREE.BoxGeometry(0.12, 0.10, 0.06), copperMat);
-    bimetalTap.position.set(0, 1.05, 0.12);
-    bimetalGroup.add(bimetalTap);
-    const bimetalTip = part(new THREE.BoxGeometry(0.16, 0.15, 0.20), ceramicMat);
-    bimetalTip.position.set(0, BIMETAL.h + 0.055, 0);
+    const bimetalTip = part(new THREE.BoxGeometry(0.16, 0.12, 0.12), ceramicMat);
+    bimetalTip.position.set(0, -0.06, 1.14);
     bimetalGroup.add(bimetalTip);
 
-    // trip lever pushed by the bimetal and struck by the solenoid plunger
-    const tripLever = new THREE.Group();
-    tripLever.position.set(-0.02, 1.38, 0.74);
-    tripGroup.add(tripLever);
-    const leverBar = part(new THREE.BoxGeometry(0.64, 0.07, 0.12), latchMat);
-    leverBar.position.set(0.02, 0, 0);
-    tripLever.add(leverBar);
-    const leverFinger = part(new THREE.BoxGeometry(0.07, 0.20, 0.12), latchMat);
-    leverFinger.position.set(0.02, 0.10, 0);
-    tripLever.add(leverFinger);
-    const leverPin = part(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 16).rotateX(Math.PI / 2), M.steel);
-    leverPin.position.z = 0.02;
-    tripLever.add(leverPin);
+    // copper lead from the bimetal anchor down to the trip solenoid
+    addTube(tripGroup, [
+      [0.08, 2.34, 0.06], [0.09, 1.95, 0.06], [0.09, 1.38, 0.08],
+      [0.08, 1.06, 0.18], [0.04, 0.96, 0.42], [0.00, 0.90, 0.60], [0.00, 0.88, 0.64],
+    ], 0.055, copperMat, 44);
 
-    // magnetic trip solenoid
+    // trip lever: left bar lifted by the plunger, right finger pushed by the bimetal
+    const tripLever = new THREE.Group();
+    tripLever.position.set(0, 1.40, 1.18);
+    tripGroup.add(tripLever);
+    const leverBar = part(new THREE.BoxGeometry(0.12, 0.10, 0.62), latchMat);
+    leverBar.position.set(0, 0.05, -0.27);
+    tripLever.add(leverBar);
+    const leverFinger = part(new THREE.BoxGeometry(0.12, 0.52, 0.10), latchMat);
+    leverFinger.position.set(0, 0.30, 0.10);
+    tripLever.add(leverFinger);
+    const leverPad = part(new THREE.BoxGeometry(0.16, 0.10, 0.16), padMat);
+    leverPad.position.set(0, 0.58, 0.10);
+    tripLever.add(leverPad);
+    const leverPin = part(new THREE.CylinderGeometry(0.06, 0.06, 0.30, 18).rotateZ(Math.PI / 2), M.steel);
+    tripLever.add(leverPin);
+    const leverCap = part(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 18).rotateZ(Math.PI / 2), M.alloy);
+    leverCap.position.set(-0.175, 0, 0);
+    tripLever.add(leverCap);
+
+    // vertical magnetic trip solenoid with plunger
+    const magBack = part(new THREE.BoxGeometry(0.07, 0.86, 0.30), M.dark);
+    magBack.position.set(0.23, 0.44, 0.64);
+    tripGroup.add(magBack);
     const magGroup = new THREE.Group();
-    magGroup.position.set(-0.22, 0.40, 0.53);
+    magGroup.position.set(0, 0.04, 0.64);
     tripGroup.add(magGroup);
-    const magCoil = part(springGeometry(0.155, 6, 0.030), coilMat, { edges: false });
-    magCoil.position.set(0, -0.45, 0);
-    magCoil.scale.y = 0.60;
+    const magBase = part(new THREE.BoxGeometry(0.40, 0.08, 0.40), M.dark);
+    magBase.position.set(0, -0.02, 0);
+    magGroup.add(magBase);
+    const magCore = part(new THREE.CylinderGeometry(0.065, 0.065, 0.82, 18), darkMat, { edges: false });
+    magCore.position.y = 0.41;
+    magGroup.add(magCore);
+    const magCoil = part(springGeometry(0.16, 7, 0.028), coilMat, { edges: false });
+    magCoil.scale.y = 0.80;
     magGroup.add(magCoil);
-    [-0.45, 0.15].forEach((y) => {
-      const ring = part(new THREE.TorusGeometry(0.155, 0.036, 8, 28).rotateX(Math.PI / 2), M.dark, { edges: false });
-      ring.position.set(0, y, 0);
+    [0, 0.80].forEach((y) => {
+      const ring = part(new THREE.TorusGeometry(0.16, 0.032, 8, 28).rotateX(Math.PI / 2), M.dark, { edges: false });
+      ring.position.y = y;
       magGroup.add(ring);
     });
     const plungerGroup = new THREE.Group();
     magGroup.add(plungerGroup);
-    const plungerRod = part(new THREE.CylinderGeometry(0.06, 0.06, 1.10, 18), M.steel);
-    plungerRod.position.y = 0.10;
+    const plungerRod = part(new THREE.CylinderGeometry(0.052, 0.052, 1.04, 18), M.steel);
+    plungerRod.position.y = 0.55;
     plungerGroup.add(plungerRod);
-    const plungerCap = part(new THREE.CylinderGeometry(0.10, 0.10, 0.09, 20), M.dark);
-    plungerCap.position.y = 0.65;
+    const plungerCap = part(new THREE.CylinderGeometry(0.095, 0.095, 0.09, 20), M.dark);
+    plungerCap.position.y = 1.055;
     plungerGroup.add(plungerCap);
-    const magGlow = flash(0.85);
-    magGlow.position.set(-0.22, 0.24, 0.74);
+    const magGlow = flash(0.9);
+    magGlow.position.set(-0.19, 0.44, 0.64);
     magGlow.material.opacity = 0;
     tripGroup.add(magGlow);
 
-    /* ---------- arc chamber and arc effect ---------- */
+    /* ---------- arc chamber with splitter plates ---------- */
     const chamberGroup = new THREE.Group();
     root.add(chamberGroup);
-    const archBack = part(new THREE.BoxGeometry(0.56, 0.58, 0.06), M.dark);
-    archBack.position.set(-0.06, 2.12, 0.27);
+    const archBack = part(new THREE.BoxGeometry(0.05, 0.80, 0.70), M.dark);
+    archBack.position.set(0.135, 1.88, 0.82);
     chamberGroup.add(archBack);
-    [-0.36, 0.24].forEach((x) => {
-      const wall = part(new THREE.BoxGeometry(0.05, 0.60, 0.42), M.alloy);
-      wall.position.set(x, 2.12, 0.49);
+    [0.455, 1.185].forEach((z) => {
+      const wall = part(new THREE.BoxGeometry(0.30, 0.80, 0.055), M.alloy);
+      wall.position.set(-0.03, 1.88, z);
       chamberGroup.add(wall);
     });
-    for (const x of [-0.27, -0.18, -0.09, 0, 0.09]) {
-      const plate = part(new THREE.BoxGeometry(0.045, 0.54, 0.32), toon('#6f7b8d'));
-      plate.position.set(x, 2.12, 0.44);
+    const chamberTop = part(new THREE.BoxGeometry(0.30, 0.055, 0.78), M.alloy);
+    chamberTop.position.set(-0.03, 2.285, 0.82);
+    chamberGroup.add(chamberTop);
+    for (let i = 0; i < 8; i++) {
+      const plate = part(new THREE.BoxGeometry(0.24, 0.034, 0.62), toon('#6f7b8d'));
+      plate.position.set(-0.03, 1.58 + i * 0.09, 0.82);
       chamberGroup.add(plate);
     }
 
+    /* ---------- arc effect ---------- */
     const arcFx = new THREE.Group();
     root.add(arcFx);
     const ARC_N = 14;
@@ -838,115 +856,123 @@ export default {
     const arcFlashC = flash(1);
     [arcFlashA, arcFlashB, arcFlashC].forEach((s) => { s.material.opacity = 0; root.add(s); });
 
-    /* ---------- AC source box ---------- */
-    const SRC = { x: -2.92, y: -1.19, z: 0.78 };
+    /* ---------- bench power source (left) and resistive load (right) ---------- */
+    const sideLabel = (parent, text, w, h, opt) => {
+      const { x, y, z, fg = '#161b26', bg = null, border = null, weight = 600 } = opt;
+      const l = makeLabel(text, w, h, { fg, bg, border, weight });
+      l.position.set(x, y, z);
+      l.rotation.y = -Math.PI / 2;
+      parent.add(l);
+      return l;
+    };
+    const makePost = (z) => {
+      const post = part(new THREE.CylinderGeometry(0.055, 0.055, 0.20, 16), copperMat);
+      post.position.set(0, BENCH_Y + 0.86 + 0.10, z);
+      root.add(post);
+      const nut = part(new THREE.CylinderGeometry(0.10, 0.10, 0.05, 16), M.steel);
+      nut.position.set(0, BENCH_Y + 0.86 + 0.17, z);
+      root.add(nut);
+      return new THREE.Vector3(0, BENCH_Y + 0.86 + 0.20, z);
+    };
+
+    const SRC = { x: 0, y: -1.19, z: -2.78 };
     const srcBox = part(new THREE.BoxGeometry(1.05, 0.86, 0.78), M.dark);
     srcBox.position.set(SRC.x, SRC.y, SRC.z);
     root.add(srcBox);
-    const srcPanel = part(new THREE.BoxGeometry(0.88, 0.66, 0.04), M.alloy);
-    srcPanel.position.set(SRC.x, SRC.y, SRC.z + 0.40);
+    const srcPanel = part(new THREE.BoxGeometry(0.035, 0.64, 0.62), M.alloy);
+    srcPanel.position.set(-0.53, SRC.y, SRC.z);
     root.add(srcPanel);
-    const srcLabel = makeLabel('230 V~ · 50 Hz', 0.82, 0.30, { fg: '#2f7de1', bg: null, weight: 600 });
-    srcLabel.position.set(SRC.x, SRC.y + 0.02, SRC.z + 0.426);
-    root.add(srcLabel);
-    const srcPosts = [[-3.17, HUES.blue], [-2.69, HUES.red]].map(([x, color]) => {
-      const post = part(new THREE.CylinderGeometry(0.06, 0.06, 0.20, 16), toon(color));
-      post.position.set(x, BENCH_Y + 0.86 + 0.10, SRC.z + 0.02);
-      root.add(post);
-      const nut = part(new THREE.CylinderGeometry(0.10, 0.10, 0.05, 16), M.steel);
-      nut.position.set(x, BENCH_Y + 0.86 + 0.17, SRC.z + 0.02);
-      root.add(nut);
-      return [x, BENCH_Y + 0.86 + 0.20, SRC.z + 0.02];
-    });
+    sideLabel(root, 'FUENTE', 0.50, 0.19, { x: -0.552, y: SRC.y + 0.15, z: SRC.z, fg: '#161b26' });
+    sideLabel(root, '230 V~ · 50 Hz', 0.56, 0.16, { x: -0.552, y: SRC.y - 0.11, z: SRC.z, fg: HUES.blue });
+    const srcPostN = makePost(SRC.z - 0.22);
+    const srcPostL = makePost(SRC.z + 0.22);
 
-    /* ---------- resistive load module: ceramic former and coil inside a vented case ---------- */
-    const LD = { x: 2.92, y: -1.19, z: 0.78 };
-    const ldBack = part(new THREE.BoxGeometry(1.05, 0.86, 0.06), M.dark);
-    ldBack.position.set(LD.x, LD.y, LD.z - 0.36);
+    const LD = { x: 0, y: -1.19, z: 2.82 };
+    const ldBack = part(new THREE.BoxGeometry(0.06, 0.86, 0.78), M.dark);
+    ldBack.position.set(0.495, LD.y, LD.z);
     root.add(ldBack);
-    [-0.495, 0.495].forEach((dx) => {
-      const wall = part(new THREE.BoxGeometry(0.06, 0.86, 0.78), M.dark);
-      wall.position.set(LD.x + dx, LD.y, LD.z);
-      root.add(wall);
-    });
     [-0.40, 0.40].forEach((dy) => {
-      const plate = part(new THREE.BoxGeometry(0.93, 0.06, 0.78), M.dark);
-      plate.position.set(LD.x, LD.y + dy, LD.z);
+      const plate = part(new THREE.BoxGeometry(1.05, 0.06, 0.78), M.dark);
+      plate.position.set(0, LD.y + dy, LD.z);
       root.add(plate);
     });
-    const ldFrameZ = LD.z + 0.39;
-    const ldTopBar = part(new THREE.BoxGeometry(0.86, 0.08, 0.04), M.alloy);
-    ldTopBar.position.set(LD.x, -0.80, ldFrameZ);
+    [-0.36, 0.36].forEach((dz) => {
+      const wall = part(new THREE.BoxGeometry(1.05, 0.86, 0.06), M.dark);
+      wall.position.set(0, LD.y, LD.z + dz);
+      root.add(wall);
+    });
+    // framed window on the cutaway face
+    const ldTopBar = part(new THREE.BoxGeometry(0.05, 0.14, 0.78), M.alloy);
+    ldTopBar.position.set(-0.505, -0.81, LD.z);
     root.add(ldTopBar);
-    [-0.36, 0.36].forEach((dx) => {
-      const jamb = part(new THREE.BoxGeometry(0.14, 0.36, 0.04), M.alloy);
-      jamb.position.set(LD.x + dx, -1.02, ldFrameZ);
+    const ldBotBar = part(new THREE.BoxGeometry(0.05, 0.20, 0.78), M.alloy);
+    ldBotBar.position.set(-0.505, -1.52, LD.z);
+    root.add(ldBotBar);
+    [-0.355, 0.355].forEach((dz) => {
+      const jamb = part(new THREE.BoxGeometry(0.05, 0.60, 0.07), M.alloy);
+      jamb.position.set(-0.505, -1.16, LD.z + dz);
       root.add(jamb);
     });
-    const ldSill = part(new THREE.BoxGeometry(0.86, 0.42, 0.04), M.alloy);
-    ldSill.position.set(LD.x, -1.41, ldFrameZ);
-    root.add(ldSill);
-    const ldLabel = makeLabel('CARGA R', 0.56, 0.14, { fg: '#161b26', bg: null, weight: 600 });
-    ldLabel.position.set(LD.x, -1.345, ldFrameZ + 0.022);
-    root.add(ldLabel);
-    const ldLabelV = makeLabel('230 V~', 0.46, 0.12, { fg: 'rgba(22,27,38,.72)', bg: null, weight: 600 });
-    ldLabelV.position.set(LD.x, -1.495, ldFrameZ + 0.022);
-    root.add(ldLabelV);
-    const loadPostL = new THREE.Vector3(2.66, BENCH_Y + 0.86 + 0.18, LD.z + 0.04);
-    const loadPostR = new THREE.Vector3(3.18, BENCH_Y + 0.86 + 0.18, LD.z + 0.04);
-    [loadPostL, loadPostR].forEach((p) => {
-      const post = part(new THREE.CylinderGeometry(0.055, 0.055, 0.18, 16), copperMat);
-      post.position.copy(p);
-      root.add(post);
-    });
-    const LOAD_Y = -1.02, LOAD_Z = LD.z + 0.08;
-    const loadCore = part(new THREE.CylinderGeometry(0.072, 0.072, 0.92, 20).rotateZ(Math.PI / 2), ceramicMat);
-    loadCore.position.set(LD.x, LOAD_Y, LOAD_Z);
+    sideLabel(root, 'CARGA R', 0.50, 0.10, { x: -0.533, y: -0.81, z: LD.z, fg: '#161b26' });
+    sideLabel(root, '230 V~', 0.42, 0.11, { x: -0.533, y: -1.52, z: LD.z, fg: '#161b26' });
+
+    const LOAD_Y = -1.15;
+    const LOAD_X = -0.02;
+    const loadCore = part(new THREE.CylinderGeometry(0.075, 0.075, 0.58, 20).rotateX(Math.PI / 2), ceramicMat);
+    loadCore.position.set(LOAD_X, LOAD_Y, LD.z);
     root.add(loadCore);
-    [-0.34, 0.34].forEach((dx) => {
-      const collar = part(new THREE.CylinderGeometry(0.115, 0.115, 0.06, 18).rotateZ(Math.PI / 2), ceramicMat);
-      collar.position.set(LD.x + dx, LOAD_Y, LOAD_Z);
+    [-0.29, 0.29].forEach((dz) => {
+      const collar = part(new THREE.CylinderGeometry(0.115, 0.115, 0.045, 18).rotateX(Math.PI / 2), ceramicMat);
+      collar.position.set(LOAD_X, LOAD_Y, LD.z + dz);
       root.add(collar);
     });
-    const loadCoil = part(springGeometry(0.125, 7, 0.02), loadCoilMat, { edges: false });
-    loadCoil.position.set(LD.x, LOAD_Y, LOAD_Z);
-    loadCoil.rotation.z = -Math.PI / 2;
-    loadCoil.scale.y = 0.62;
+    const loadCoil = part(springGeometry(0.125, 8, 0.020), loadCoilMat, { edges: false });
+    loadCoil.position.set(LOAD_X, LOAD_Y, LD.z - 0.28);
+    loadCoil.rotation.x = Math.PI / 2;
+    loadCoil.scale.y = 0.56;
     root.add(loadCoil);
-    [loadPostL, loadPostR].forEach((p, i) => {
-      const end = new THREE.Vector3(LD.x + (i ? 0.31 : -0.31), LOAD_Y, LOAD_Z);
-      const strap = part(new THREE.CylinderGeometry(0.026, 0.026, p.distanceTo(end), 10), copperMat, { edges: false });
-      const mid = p.clone().add(end).multiplyScalar(0.5);
-      strap.position.copy(mid);
-      strap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(p).normalize());
-      root.add(strap);
+    [-1, 1].forEach((side) => {
+      addTube(root, [
+        [LOAD_X, LOAD_Y, LD.z + side * 0.31],
+        [LOAD_X - 0.10, LOAD_Y - 0.01, LD.z + side * 0.34],
+        [LOAD_X - 0.14, -0.90, LD.z + side * 0.30],
+        [LOAD_X - 0.10, -0.66, LD.z + side * 0.24],
+        [0, -0.585, LD.z + side * 0.22],
+      ], 0.026, copperMat, 34);
     });
+    const loadPostL = makePost(LD.z - 0.22);
+    const loadPostR = makePost(LD.z + 0.22);
     const loadGlow = flash(1.0);
-    loadGlow.position.set(LD.x, LOAD_Y, LD.z + 0.31);
+    loadGlow.position.set(-0.16, LOAD_Y, LD.z);
     loadGlow.material.opacity = 0;
     root.add(loadGlow);
 
     /* ---------- wires and current streams ---------- */
     const wire = (pts, color, r = 0.035) => {
-      const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-      root.add(part(new THREE.TubeGeometry(curve, 56, r, 8), toon(color), { edges: false }));
+      const parent = root;
+      parent.add(part(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 72, r, 8,
+      ), toon(color), { edges: false }));
     };
     const livePts = [
-      [-2.69, -0.56, 0.80], [-2.56, 0.00, 0.94], [-2.36, 0.95, 0.92], [-2.16, 2.12, 0.92],
-      [-1.62, 2.92, 0.90], [-0.95, 3.06, 0.92], [-0.36, 3.02, 0.95], [0.00, 2.99, 0.95],
+      [0, -0.58, SRC.z + 0.22], [-0.12, -0.44, -2.52], [-0.24, 0.10, -2.42], [-0.26, 1.30, -2.25],
+      [-0.26, 2.50, -1.90], [-0.22, 3.16, -1.20], [-0.10, 3.28, -0.30], [0, 3.14, 0.42],
+      [0, 3.02, 0.80], [0, 2.88, 0.94],
     ];
     const loadPts = [
-      [0.00, -1.24, 0.95], [0.12, -1.46, 1.00], [0.72, -1.52, 1.10], [1.45, -1.50, 1.24],
-      [2.18, -1.42, 1.32], [2.52, -1.08, 1.10], [2.66, -0.58, 0.86],
+      [0, -1.12, 0.95], [-0.10, -1.24, 0.98], [-0.22, -1.44, 1.18], [-0.24, -1.52, 1.62],
+      [-0.24, -1.52, 2.02], [-0.20, -1.36, 2.32], [-0.12, -1.02, 2.50], [-0.04, -0.72, 2.58],
+      [0, -0.58, LD.z - 0.22],
     ];
     const neutralPts = [
-      [-3.17, -0.56, 0.80], [-3.38, -1.15, 1.14], [-3.10, -1.47, 1.54], [-2.20, -1.50, 1.72],
-      [0.00, -1.51, 1.76], [2.20, -1.50, 1.72], [3.22, -1.48, 1.54], [3.42, -1.12, 1.14],
-      [3.18, -0.58, 0.86],
+      [0, -0.58, SRC.z - 0.22], [0.12, -0.66, -3.06], [0.48, -0.74, -3.08], [0.62, -1.20, -3.10],
+      [0.62, -1.52, -2.96], [0.62, -1.56, -2.55], [0.62, -1.57, 0.10], [0.62, -1.56, 2.30],
+      [0.62, -1.52, 2.76], [0.62, -1.20, 2.98], [0.50, -0.78, 3.08], [0.14, -0.64, 3.06],
+      [0, -0.58, LD.z + 0.22],
     ];
-    wire(livePts, HUES.red);
-    wire(loadPts, HUES.red);
-    wire(neutralPts, HUES.blue);
+    wire(livePts, HUES.red, 0.035);
+    wire(loadPts, HUES.red, 0.035);
+    wire(neutralPts, HUES.blue, 0.035);
     const liveStream = stream(livePts.map((p) => new THREE.Vector3(...p)), HUES.ochre, { count: 18, size: 5, parent: root });
     const loadStream = stream(loadPts.map((p) => new THREE.Vector3(...p)), HUES.ochre, { count: 18, size: 5, parent: root });
     const neutralStream = stream(neutralPts.map((p) => new THREE.Vector3(...p)), HUES.blue, { count: 22, size: 5, parent: root });
@@ -955,18 +981,22 @@ export default {
     let lastCal = '';
     const cur = (s) => solve(mod(s.theta, CYCLE), s);
     const tmpLug = new THREE.Vector3();
-    const armLocal = (v, q, lx, ly, z) => {
-      const th = ARM_OPEN * q.armOpen;
-      const c = Math.cos(th), sn = Math.sin(th);
-      return v.set(ARM_PIVOT.x + lx * c + ly * sn, ARM_PIVOT.y - lx * sn + ly * c, z);
+    const armLocal = (v, q, lx, ly, lz) => {
+      const a = ARM_OPEN * q.armOpen;
+      const c = Math.cos(a), sn = Math.sin(a);
+      return v.set(
+        ARM_PIVOT.x + lx,
+        ARM_PIVOT.y + ly * c - lz * sn,
+        ARM_PIVOT.z + ly * sn + lz * c,
+      );
     };
-    const armPoint = (v, q, localX, z) => armLocal(v, q, localX, 0, z);
-    const springScaleOf = (q) => 0.62 + 0.66 * (1 - q.springLoad);
+    const armPoint = (v, q, lx, ly, lz) => armLocal(v, q, lx, ly, lz);
+    const springScaleOf = (q) => 0.50 + 0.34 * (1 - q.springLoad);
 
     function updateArc(q, phi) {
-      const tip = armPoint(new THREE.Vector3(), q, -0.525, 0.72);
-      const top = new THREE.Vector3(-0.06, 2.38, 0.69);
-      const F = new THREE.Vector3(-0.245, 1.27, 0.69);
+      const tip = armPoint(new THREE.Vector3(), q, -0.18, 0.075, -0.50);
+      const F = new THREE.Vector3(-0.18, 1.195, 0.63);
+      const top = new THREE.Vector3(-0.18, 2.27, 0.86);
       const end = tip.clone().lerp(top, clamp01(q.arcStretch) * 0.94);
       const ang = phi * 0.18;
       arcLines.forEach((ln) => {
@@ -975,9 +1005,9 @@ export default {
           const t = k / (ARC_N - 1);
           const w = Math.sin(Math.PI * t);
           const amp = ln.amp * w * (0.45 + 0.55 * q.arcPower);
-          const x = F.x + (end.x - F.x) * t + amp * Math.sin(t * 21 + ln.seed + ang);
+          const x = F.x + (end.x - F.x) * t + amp * 0.55 * Math.sin(t * 21 + ln.seed + ang);
           const y = F.y + (end.y - F.y) * t + amp * 0.6 * Math.sin(t * 17 + ln.seed * 1.7 - ang);
-          const z = F.z + (end.z - F.z) * t + amp * 0.7 * Math.sin(t * 13 + ln.seed * 2.3 + ang * 0.5);
+          const z = F.z + (end.z - F.z) * t + amp * 0.9 * Math.sin(t * 13 + ln.seed * 2.3 + ang * 0.5);
           pos.setXYZ(k, x, y, z);
         }
         pos.needsUpdate = true;
@@ -1013,45 +1043,42 @@ export default {
       indicatorMat.emissive.set(flagHue);
       indicatorMat.emissiveIntensity = q.closed ? 0.75 : 0.55;
 
-      // contacts, opening spring and its link to the moving arm
-      armGroup.rotation.z = -ARM_OPEN * q.armOpen;
+      // moving arm swings up into the arc chamber; tip rises as it opens
+      armGroup.rotation.x = ARM_OPEN * q.armOpen;
+
+      // opening spring under the arm and its short link
       const springScale = springScaleOf(q);
       springCoil.scale.y = springScale;
       const springTopY = SPRING.y + springScale;
       springTop.position.y = springTopY;
-      armLocal(tmpLug, q, -0.10, -0.105, SPRING.z - 0.01);
+      armLocal(tmpLug, q, 0, -0.065, -0.105);
       {
-        const dx = tmpLug.x - SPRING.x, dy = tmpLug.y - springTopY;
-        const len = Math.max(0.06, Math.hypot(dx, dy));
-        springLink.position.set((SPRING.x + tmpLug.x) / 2, (springTopY + tmpLug.y) / 2, SPRING.z - 0.01);
+        const dx = tmpLug.x - SPRING.x, dy = tmpLug.y - springTopY, dz = tmpLug.z - SPRING.z;
+        const len = Math.max(0.06, Math.hypot(dx, dy, dz));
+        springLink.position.set((SPRING.x + tmpLug.x) / 2, (springTopY + tmpLug.y) / 2, (SPRING.z + tmpLug.z) / 2);
         springLink.scale.y = len;
-        springLink.rotation.z = -Math.atan2(dx, dy);
+        springLink.rotation.x = Math.atan2(dz, dy);
       }
 
-      // latch, lever, bimetal
-      latchGroup.rotation.z = q.latchReleased ? 0.95 : 0;
-      tripLever.rotation.z = q.latchReleased ? 0.10 : 0;
-      const bend = 0.28 * q.heat;
-      bimetalGroup.rotation.z = bend;
+      // latch and trip lever
+      const latchAngle = q.latchReleased ? 0.85 : 0;
+      latchGroup.rotation.x = latchAngle;
+      const heatDeflect = clamp01((q.heat - 0.18) / 0.50);
+      tripLever.rotation.x = 0.20 * q.plunger + 0.14 * heatDeflect;
+
+      // horizontal bimetal: anchored at left, free tip bends down as it heats
+      const bend = 0.24 * q.heat;
+      bimetalGroup.rotation.x = bend;
       bimetalMat.emissiveIntensity = 0.08 + 2.6 * q.heat * q.heat;
       bimetalMat.color.set(q.heat > 0.62 ? '#d67d4d' : q.heat > 0.3 ? '#d9a15e' : '#d8b56c');
-      {
-        const tapX = BIMETAL.x - Math.sin(bend) * 1.05;
-        const tapY = BIMETAL.y + Math.cos(bend) * 1.05;
-        const dx = tapX - SHUNT_P.x, dy = tapY - SHUNT_P.y;
-        const len = Math.max(0.06, Math.hypot(dx, dy));
-        shuntLink.position.set((SHUNT_P.x + tapX) / 2, (SHUNT_P.y + tapY) / 2, SHUNT_P.z);
-        shuntLink.scale.y = len;
-        shuntLink.rotation.z = -Math.atan2(dx, dy);
-      }
 
-      // magnetic solenoid
-      plungerGroup.position.y = 0.31 * q.plunger;
+      // magnetic solenoid: plunger rises out of the coil and lifts the lever
+      plungerGroup.position.y = 0.30 * q.plunger;
       coilMat.emissiveIntensity = 0.06 + 1.9 * q.mag;
       magGlow.material.opacity = 0.40 * q.mag;
       magGlow.scale.setScalar(0.65 + 0.65 * q.mag);
 
-      // resistive load glow follows actual load current
+      // resistive load coil glows with actual load current
       const glow = clamp01(q.actualI / 45);
       loadCoilMat.emissiveIntensity = 0.05 + 2.3 * glow;
       loadCoilMat.color.set(glow > 0.04 ? '#e5a13a' : '#d39a63');
@@ -1095,25 +1122,31 @@ export default {
       pose,
       setLayer(key, on) { flags[key] = on; },
       callouts: [
-        { n: 1, name: 'Carcasa modular 1P', at: (v) => v.set(0.44, 2.12, 2.08) },
-        { n: 2, name: 'Clip DIN', at: (v) => v.set(0.10, -1.40, 1.72) },
-        { n: 3, name: 'Terminal de línea', at: (v) => v.set(0.00, 2.97, 0.95) },
-        { n: 4, name: 'Contacto fijo', at: (v) => v.set(-0.255, 1.26, 0.68) },
-        { n: 5, name: 'Contacto móvil', at: (v, s) => armPoint(v, cur(s), -0.525, 0.74) },
-        { n: 6, name: 'Brazo de contacto', at: (v, s) => armPoint(v, cur(s), -0.32, 0.72) },
-        { n: 7, name: 'Resorte de apertura', at: (v, s) => { const q = cur(s); return v.set(SPRING.x, SPRING.y + springScaleOf(q) * 0.55, SPRING.z + 0.14); } },
+        { n: 1, name: 'Carcasa modular 1P', at: (v) => v.set(-0.47, 1.90, 2.18) },
+        { n: 2, name: 'Clip DIN', at: (v) => v.set(-0.16, -0.78, -0.74) },
+        { n: 3, name: 'Terminal de línea', at: (v) => v.set(-0.18, 2.79, 1.02) },
+        { n: 4, name: 'Contacto fijo', at: (v) => v.set(-0.15, 1.26, 0.66) },
+        { n: 5, name: 'Contacto móvil', at: (v, s) => armPoint(v, cur(s), -0.14, 0.0, -0.50) },
+        { n: 6, name: 'Brazo de contacto', at: (v, s) => armPoint(v, cur(s), -0.10, 0.0, -0.28) },
+        { n: 7, name: 'Resorte de apertura', at: (v, s) => {
+          const q = cur(s);
+          return v.set(SPRING.x - 0.13, SPRING.y + springScaleOf(q) * 0.52, SPRING.z);
+        } },
         { n: 8, name: 'Pestillo de disparo', at: (v, s) => {
-          const q = cur(s); const a = q.latchReleased ? 0.95 : 0; const lx = -0.04, ly = -0.32;
-          return v.set(0.12 + lx * Math.cos(a) - ly * Math.sin(a), 1.62 + lx * Math.sin(a) + ly * Math.cos(a), 0.82);
+          const q = cur(s); const a = q.latchReleased ? 0.85 : 0; const ly = -0.22, lz = -0.08;
+          return v.set(-0.12, 1.66 + ly * Math.cos(a) - lz * Math.sin(a), 1.40 + ly * Math.sin(a) + lz * Math.cos(a));
         } },
         { n: 9, name: 'Bimetal térmico', at: (v, s) => {
-          const q = cur(s); const b = 0.28 * q.heat;
-          return v.set(BIMETAL.x - Math.sin(b) * 1.0, BIMETAL.y + Math.cos(b) * 1.0, 0.62);
+          const q = cur(s); const b = 0.24 * q.heat; const lz = 0.62;
+          return v.set(BIMETAL.x - 0.10, BIMETAL.y - lz * Math.sin(b), BIMETAL.z + lz * Math.cos(b));
         } },
-        { n: 10, name: 'Electroimán de disparo', at: (v) => v.set(-0.22, 0.24, 0.76) },
-        { n: 11, name: 'Cámara apagachispas', at: (v) => v.set(-0.06, 2.26, 0.66) },
-        { n: 12, name: 'Carga resistiva', at: (v) => v.set(2.92, -1.02, 1.06) },
-        { n: 13, name: 'Manecilla ON/OFF', at: (v) => v.set(0.30, 1.42, 2.37) },
+        { n: 10, name: 'Electroimán de disparo', at: (v) => v.set(-0.18, 0.50, 0.67) },
+        { n: 11, name: 'Cámara apagachispas', at: (v) => v.set(-0.19, 2.20, 0.56) },
+        { n: 12, name: 'Carga resistiva', at: (v) => v.set(-0.16, -1.15, LD.z + 0.04) },
+        { n: 13, name: 'Manecilla ON/OFF', at: (v, s) => {
+          const q = cur(s); const a = -q.handle * 0.72;
+          return v.set(-0.11, 1.42 - 0.36 * Math.sin(a), 2.16 + 0.36 * Math.cos(a));
+        } },
       ],
       readouts: [
         { label: 'Corriente de carga', value: ({ s }) => { const q = cur(s); return { text: `${q.actualI.toFixed(0)} A`, cls: q.actualI > 0.5 ? 'on' : '' }; } },
