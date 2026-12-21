@@ -23,6 +23,7 @@ Modelos 3D interactivos que explican cómo funcionan máquinas y mecanismos. Hec
 | 12 | Autotransformador regulador 0–230 V, 50 Hz, toma móvil | `models/autotransformador/` | Núcleo toroidal con bobina única de 400 espiras, escobilla con brazo giratorio sobre 270°, terminales común y de línea, red 0–240 V, lámpara de 240 Ω, flujo alterno y gráfica tensión de salida–toma |
 | 13 | Interruptor automático termomagnético 230 V, 16 A, curva C, riel DIN | `models/interruptor-automatico/` | Carcasa modular translúcida, manecilla, contactos fijo y móvil, resorte de apertura, pestillo, bimetal térmico, electroimán de disparo, cámara apagachispas, arco eléctrico, carga resistiva y gráfica tiempo–corriente |
 | 14 | Cuchilla eléctrica de palanca 1P, 230 V, 63 A, sobre tablero de madera | `models/cuchilla-electrica/` | Base de porcelana, cuchilla de cobre, contacto de horquilla, bisagra, palanca roja, tornillos de fijación, bornes de línea y carga, fuente alterna, carga resistiva con lámpara, arco breve al abrir bajo carga y gráfica corriente–ciclo |
+| 15 | Caja de engranajes / reductor de 2 etapas, 12:1, motor 230 V~ 1500 rpm → 125 rpm | `models/caja-reductor/` | Motor eléctrico, piñón de entrada de 18 dientes, rueda intermedia de 54, piñón intermedio de 16, rueda de salida de 64, ejes con cojinetes, carcasa con tapa translúcida, tambor con cable y peso, gráfica de par por eje y control de par de carga |
 
 ## Estructura
 
