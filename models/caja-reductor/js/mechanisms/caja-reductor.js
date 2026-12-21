@@ -2,7 +2,7 @@
    Mechanism: two-stage spur gearbox / reducer (caja de engranajes).
    Motor 230 V~, 50 Hz, 1500 rpm → stage 1: 18/54 teeth (3:1) →
    stage 2: 16/64 teeth (4:1) → output shaft 125 rpm, total ratio 12:1.
-   The output drum winds a cable and lifts a weight; the load-torque slider
+   The output drum pays out the cable and lowers a weight; the load-torque slider
    sets the resisting torque. Torque rises with the ratio, speed falls.
    Driver theta = degrees of one output-shaft revolution (4 phases).
    Everything is closed-form from theta plus the load-torque slider.
@@ -60,8 +60,8 @@ function solve(phi, s) {
   const T_in = loadN / (I * ETA);
   const T_mid = T_in * I1 * ETA_STAGE;
   const kg = loadN / (G * DRUM_R);
-  // the drum winds the cable one way: the weight rises over the whole output turn
-  const lift = LIFT_MAX * (p / CYCLE);
+  // the drum turns so the cable unwinds: the weight descends over the whole output turn
+  const lift = LIFT_MAX * (1 - p / CYCLE);
   return {
     p, phase, u, loadN,
     T_in, T_mid, T_out: loadN, kg, lift,
@@ -102,8 +102,8 @@ const PHASE_TEXT = {
   },
   3: (s) => {
     const q = solve(s.theta, s);
-    if (q.loadN < 1) return `El tambor de 0,25 m gira a 125 rpm sin carga: el cable no levanta peso. Relación total 12:1 = 3 × 4.`;
-    return `El tambor de 0,25 m gira a 125 rpm con ${fmt1(q.T_out)} N·m: el cable levanta unos ${fmt1(q.kg)} kg. Relación total 12:1; el par se multiplica por 12.`;
+    if (q.loadN < 1) return `El tambor de 0,25 m gira a 125 rpm sin carga: el cable no sostiene ningún peso. Relación total 12:1 = 3 × 4.`;
+    return `El tambor de 0,25 m gira a 125 rpm con ${fmt1(q.T_out)} N·m y suelta cable con unos ${fmt1(q.kg)} kg colgando. Relación total 12:1; el par se multiplica por 12.`;
   },
 };
 
@@ -594,7 +594,7 @@ export default {
       cable.scale.y = len;
       cable.position.y = (CABLE_TOP_Y + WEIGHT_TOP_Y + q.lift) / 2;
 
-      // the weight resets to the bottom at the cycle wrap: fade it out over the last 12 degrees
+      // the weight resets to the top at the cycle wrap: fade it out over the last 12 degrees
       const fade = smooth(0, 1, (CYCLE - q.p) / 12);
       weightMat.opacity = hookMat.opacity = cableVertMat.opacity = fade;
       weightMat.depthWrite = hookMat.depthWrite = cableVertMat.depthWrite = fade > 0.5;
