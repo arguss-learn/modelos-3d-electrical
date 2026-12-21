@@ -60,7 +60,8 @@ function solve(phi, s) {
   const T_in = loadN / (I * ETA);
   const T_mid = T_in * I1 * ETA_STAGE;
   const kg = loadN / (G * DRUM_R);
-  const lift = LIFT_MAX * (0.5 - 0.5 * Math.cos(p * Math.PI / 180));
+  // the drum winds the cable one way: the weight rises over the whole output turn
+  const lift = LIFT_MAX * (p / CYCLE);
   return {
     p, phase, u, loadN,
     T_in, T_mid, T_out: loadN, kg, lift,
@@ -287,8 +288,10 @@ export default {
     const matP3 = toon('#d9a15f', { emissive: new THREE.Color(HUES.red), emissiveIntensity: 0.02 });
     const matW4 = toon('#a9bdd6', { emissive: new THREE.Color(HUES.red), emissiveIntensity: 0.02 });
     const drumMat = toon('#d39a63', { emissive: new THREE.Color(HUES.ochre), emissiveIntensity: 0.02 });
-    const weightMat = toon('#d9a15f', { emissive: new THREE.Color(HUES.ochre), emissiveIntensity: 0.02 });
+    const weightMat = toon('#d9a15f', { emissive: new THREE.Color(HUES.ochre), emissiveIntensity: 0.02, transparent: true });
+    const hookMat = toon('#c3ccd8', { transparent: true });
     const cableMat = toon('#2f3747');
+    const cableVertMat = toon('#2f3747', { transparent: true });
     const redMat = toon(HUES.red, { emissive: new THREE.Color(HUES.red), emissiveIntensity: 0.16 });
 
     /* ---------- canvas labels ---------- */
@@ -553,16 +556,18 @@ export default {
     const weightBlock = part(new THREE.BoxGeometry(0.30, 0.34, 0.30), weightMat);
     weightBlock.position.set(0, WEIGHT_BASE_Y, 0);
     weightGroup.add(weightBlock);
-    const hook = part(new THREE.TorusGeometry(0.07, 0.022, 10, 22).rotateY(Math.PI / 2), finMat);
+    const hook = part(new THREE.TorusGeometry(0.07, 0.022, 10, 22).rotateY(Math.PI / 2), hookMat);
     hook.position.set(0, -0.90, 0);
     weightGroup.add(hook);
+    // ink edges/outline of the block and hook are hidden while the weight fades at the cycle wrap
+    const weightInk = [...weightBlock.children.slice(1), ...hook.children.slice(1)];
     const weightLabel = makeLabel('24 kg', 0.58, 0.16, { fg: '#161b26', bg: 'rgba(248,249,251,.94)', border: '#161b26' });
     weightLabel.position.set(-0.158, WEIGHT_BASE_Y, 0);
     weightLabel.rotation.y = -Math.PI / 2;
     weightGroup.add(weightLabel);
 
     // vertical cable from the drum tangent to the weight (unit cylinder scaled in pose)
-    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 10), cableMat);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 10), cableVertMat);
     cable.position.set(DRUM_X, 0, WEIGHT_Z);
     loadGroup.add(cable);
 
@@ -588,6 +593,15 @@ export default {
       const len = CABLE_TOP_Y - (WEIGHT_TOP_Y + q.lift);
       cable.scale.y = len;
       cable.position.y = (CABLE_TOP_Y + WEIGHT_TOP_Y + q.lift) / 2;
+
+      // the weight resets to the bottom at the cycle wrap: fade it out over the last 12 degrees
+      const fade = smooth(0, 1, (CYCLE - q.p) / 12);
+      weightMat.opacity = hookMat.opacity = cableVertMat.opacity = fade;
+      weightMat.depthWrite = hookMat.depthWrite = cableVertMat.depthWrite = fade > 0.5;
+      weightLabel.material.opacity = fade;
+      weightInk.forEach((o) => { o.visible = fade > 0.55; });
+      weightGroup.visible = fade > 0.01;
+      cable.visible = fade > 0.01;
 
       // load label follows the torque slider
       if (q.loadN !== lastKg) {
